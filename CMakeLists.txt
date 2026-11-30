@@ -154,8 +154,8 @@ if (LIBSERIAL_ENABLE_TESTING)
     #
     EXTERNALPROJECT_ADD(GTestExternal
       PREFIX             "${GTEST_PREFIX}"
-      URL https://github.com/google/googletest/archive/refs/tags/v1.17.0.tar.gz
-      URL_HASH SHA1=8a8ee424e8275ec4b480ba4a0d1ba94b5dee3ee4
+      URL https://github.com/google/googletest/archive/refs/tags/v1.18.0.tar.gz
+      URL_HASH SHA256=6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
       CMAKE_ARGS
         -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
         -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
