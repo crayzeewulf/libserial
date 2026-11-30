@@ -1,0 +1,65 @@
+name: Publish documentation
+
+# Builds the Sphinx user manual from master and publishes the HTML to the
+# gh-pages branch. gh-pages is a docs-only branch with no history shared
+# with master: each run adds one commit that replaces the site contents.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'docs/user_manual/**'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-docs
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out master
+        uses: actions/checkout@v4
+        with:
+          path: src
+
+      - name: Check out gh-pages
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Sphinx
+        run: pip install sphinx==8.2.3 sphinx-rtd-theme==3.1.0
+
+      - name: Build HTML
+        run: sphinx-build -b html src/docs/user_manual build/html
+
+      - name: Replace site contents
+        run: |
+          find site -mindepth 1 -maxdepth 1 ! -name .git ! -name .nojekyll -exec rm -rf {} +
+          rsync -a --exclude .buildinfo --exclude .doctrees build/html/ site/
+          touch site/.nojekyll
+
+      - name: Commit and push
+        working-directory: site
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Documentation unchanged; nothing to publish."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Regenerate Sphinx documentation from master ${GITHUB_SHA::7}"
+          git push origin gh-pages
