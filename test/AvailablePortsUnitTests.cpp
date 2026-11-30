@@ -318,4 +318,21 @@ TEST_F(AvailablePortsTests, testMissingDevicesAreSkipped)
     ExpectAllFakeDescriptorsClosed() ;
 }
 
+TEST_F(AvailablePortsTests, testTtySPlaceholdersAreSkipped)
+{
+    // /dev/ttyS* nodes with no UART detected report PORT_UNKNOWN and are
+    // skipped. USB serial drivers commonly report PORT_UNKNOWN for real
+    // devices, so /dev/ttyUSB* and /dev/ttyACM* are listed regardless.
+    const auto ports = Scan({{"/dev/ttyS0", {false, PORT_UNKNOWN}},
+                             {"/dev/ttyS1", {false, PORT_16550A}},
+                             {"/dev/ttyS2", {false, PORT_UNKNOWN}},
+                             {"/dev/ttyACM0", {false, PORT_UNKNOWN}},
+                             {"/dev/ttyUSB0", {false, PORT_UNKNOWN}}}) ;
+
+    EXPECT_EQ(ports, (std::vector<std::string> {"/dev/ttyS1",
+                                                "/dev/ttyACM0",
+                                                "/dev/ttyUSB0"})) ;
+    ExpectAllFakeDescriptorsClosed() ;
+}
+
 #endif // __linux__

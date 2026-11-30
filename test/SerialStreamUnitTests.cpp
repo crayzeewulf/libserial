@@ -34,6 +34,7 @@
 #include "SerialStreamUnitTests.h"
 #include "UnitTests.h"
 
+#include <algorithm>
 #include <chrono>
 #include <iostream>
 #include <thread>
@@ -808,24 +809,27 @@ SerialStreamUnitTests::testSerialStreamGetNumberOfBytesAvailable()
 void
 SerialStreamUnitTests::testSerialStreamGetAvailableSerialPorts()
 {
-    serialStream1.Open(SERIAL_PORT_1) ;
-    serialStream2.Open(SERIAL_PORT_2) ;
+    // A SerialStream has no stream buffer until it is opened, so open the
+    // test ports, but without exclusive access: ports opened exclusively
+    // cannot be probed by the scan and are not listed.
+    serialStream1.Open(SERIAL_PORT_1, std::ios_base::in | std::ios_base::out, false) ;
+    serialStream2.Open(SERIAL_PORT_2, std::ios_base::in | std::ios_base::out, false) ;
 
     ASSERT_TRUE(serialStream1.IsOpen()) ;
     ASSERT_TRUE(serialStream2.IsOpen()) ;
 
-    const auto portCount1 = serialStream1.GetAvailableSerialPorts() ;
-    const auto portCount2 = serialStream2.GetAvailableSerialPorts() ;
-
-    ASSERT_GE(portCount1.size(), 2UL) ;
-    ASSERT_GE(portCount2.size(), 2UL) ;
-    ASSERT_EQ(portCount1, portCount2) ;
+    const auto ports1 = serialStream1.GetAvailableSerialPorts() ;
+    const auto ports2 = serialStream2.GetAvailableSerialPorts() ;
 
     serialStream1.Close() ;
     serialStream2.Close() ;
 
-    ASSERT_FALSE(serialStream1.IsOpen()) ;
-    ASSERT_FALSE(serialStream2.IsOpen()) ;
+    // Both objects see the same ports, and the two test ports are among them.
+    ASSERT_EQ(ports1, ports2) ;
+    EXPECT_NE(std::find(ports1.begin(), ports1.end(), SERIAL_PORT_1), ports1.end())
+        << SERIAL_PORT_1 << " is not listed" ;
+    EXPECT_NE(std::find(ports1.begin(), ports1.end(), SERIAL_PORT_2), ports1.end())
+        << SERIAL_PORT_2 << " is not listed" ;
 }
 #endif
 

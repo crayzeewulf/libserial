@@ -34,6 +34,7 @@
 #include "SerialPortUnitTests.h"
 #include "UnitTests.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <fcntl.h>
@@ -867,24 +868,20 @@ SerialPortUnitTests::testSerialPortGetNumberOfBytesAvailable()
 void
 SerialPortUnitTests::testSerialPortGetAvailableSerialPorts()
 {
-    serialPort1.Open(SERIAL_PORT_1) ;
-    serialPort2.Open(SERIAL_PORT_2) ;
-
-    ASSERT_TRUE(serialPort1.IsOpen()) ;
-    ASSERT_TRUE(serialPort2.IsOpen()) ;
-
-    const auto portCount1 = serialPort1.GetAvailableSerialPorts() ;
-    const auto portCount2 = serialPort2.GetAvailableSerialPorts() ;
-
-    ASSERT_GE(portCount1.size(), 2UL) ;
-    ASSERT_GE(portCount2.size(), 2UL) ;
-    ASSERT_EQ(portCount1, portCount2) ;
-
-    serialPort1.Close() ;
-    serialPort2.Close() ;
-
+    // Scan while the test ports are closed. Ports are opened with exclusive
+    // access by default, so an open port cannot be probed and is not listed.
     ASSERT_FALSE(serialPort1.IsOpen()) ;
     ASSERT_FALSE(serialPort2.IsOpen()) ;
+
+    const auto ports1 = serialPort1.GetAvailableSerialPorts() ;
+    const auto ports2 = serialPort2.GetAvailableSerialPorts() ;
+
+    // Both objects see the same ports, and the two test ports are among them.
+    ASSERT_EQ(ports1, ports2) ;
+    EXPECT_NE(std::find(ports1.begin(), ports1.end(), SERIAL_PORT_1), ports1.end())
+        << SERIAL_PORT_1 << " is not listed" ;
+    EXPECT_NE(std::find(ports1.begin(), ports1.end(), SERIAL_PORT_2), ports1.end())
+        << SERIAL_PORT_2 << " is not listed" ;
 }
 #endif
 
