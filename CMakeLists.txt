@@ -4,6 +4,15 @@
 CMAKE_MINIMUM_REQUIRED(VERSION 3.10)
 
 #
+# Give files extracted by ExternalProject (the GoogleTest download) the time
+# of extraction as their timestamp. This is CMake's recommended behavior and
+# silences the CMP0135 warning on CMake 3.24 and later (see issue #192).
+#
+if (POLICY CMP0135)
+  cmake_policy(SET CMP0135 NEW)
+endif()
+
+#
 # Project version numbering using semantic versioning. See:
 # https://semver.org/
 #
@@ -14,10 +23,24 @@ CMAKE_MINIMUM_REQUIRED(VERSION 3.10)
 #
 PROJECT(LibSerial LANGUAGES C CXX VERSION 1.0.0)
 
-option(LIBSERIAL_ENABLE_TESTING "Enables building unit tests" ON)
-option(LIBSERIAL_BUILD_EXAMPLES "Enables building example programs" ON)
-option(LIBSERIAL_PYTHON_ENABLE "Enables building the library with Python SIP bindings" ON)
-option(LIBSERIAL_BUILD_DOCS "Build the Doxygen docs" ON)
+#
+# Build the tests, examples, Python bindings and docs by default only when
+# LibSerial is the top-level project. When it is pulled into another project
+# with add_subdirectory() or FetchContent, they default to OFF so that the
+# parent project does not need GoogleTest, Boost, Python or Doxygen, and
+# cross-compiled parents are not tripped up by them (see issue #189). Any of
+# them can still be turned on explicitly.
+#
+if (CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+  set(LIBSERIAL_IS_TOP_LEVEL ON)
+else()
+  set(LIBSERIAL_IS_TOP_LEVEL OFF)
+endif()
+
+option(LIBSERIAL_ENABLE_TESTING "Enables building unit tests" ${LIBSERIAL_IS_TOP_LEVEL})
+option(LIBSERIAL_BUILD_EXAMPLES "Enables building example programs" ${LIBSERIAL_IS_TOP_LEVEL})
+option(LIBSERIAL_PYTHON_ENABLE "Enables building the library with Python SIP bindings" ${LIBSERIAL_IS_TOP_LEVEL})
+option(LIBSERIAL_BUILD_DOCS "Build the Doxygen docs" ${LIBSERIAL_IS_TOP_LEVEL})
 
 #
 # Project specific options and variables
@@ -117,19 +140,30 @@ if (LIBSERIAL_ENABLE_TESTING)
   SET(GTestMain gtest gtest_main)
   SET(GTEST_PREFIX "${CMAKE_CURRENT_BINARY_DIR}/gtest")
   if(NOT GTEST_FOUND)
-    EXTERNALPROJECT_ADD(GTestExternal
-      PREFIX             "${GTEST_PREFIX}"
-      URL https://github.com/google/googletest/archive/refs/tags/v1.17.0.tar.gz
-      URL_HASH SHA1=8a8ee424e8275ec4b480ba4a0d1ba94b5dee3ee4
-      INSTALL_COMMAND ""
-      )
-
     SET(LIBPREFIX "${CMAKE_STATIC_LIBRARY_PREFIX}")
     SET(LIBSUFFIX "${CMAKE_STATIC_LIBRARY_SUFFIX}")
 
     SET(GTEST_LOCATION "${GTEST_PREFIX}/src/GTestExternal-build/lib")
     SET(GTEST_LIBRARY  "${GTEST_LOCATION}/${LIBPREFIX}gtest${LIBSUFFIX}")
     SET(GTEST_MAINLIB  "${GTEST_LOCATION}/${LIBPREFIX}gtest_main${LIBSUFFIX}")
+
+    #
+    # Build GoogleTest with the same toolchain and compilers as LibSerial so
+    # that cross-compiled builds link (see issue #189). BUILD_BYPRODUCTS lets
+    # Ninja know which rule produces the GoogleTest libraries.
+    #
+    EXTERNALPROJECT_ADD(GTestExternal
+      PREFIX             "${GTEST_PREFIX}"
+      URL https://github.com/google/googletest/archive/refs/tags/v1.17.0.tar.gz
+      URL_HASH SHA1=8a8ee424e8275ec4b480ba4a0d1ba94b5dee3ee4
+      CMAKE_ARGS
+        -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
+        -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
+        -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
+        -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
+      BUILD_BYPRODUCTS   "${GTEST_LIBRARY}" "${GTEST_MAINLIB}"
+      INSTALL_COMMAND ""
+      )
 
     ADD_LIBRARY(GTest IMPORTED STATIC GLOBAL)
     SET_TARGET_PROPERTIES(GTest
