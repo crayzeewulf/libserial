@@ -2542,8 +2542,6 @@ namespace LibSerial
         // Clear the data string.
         dataString.clear() ;
 
-        char next_char = 0 ;
-
         size_t elapsed_ms = 0 ;
 
         ssize_t remaining_ms = 0 ;
@@ -2555,7 +2553,11 @@ namespace LibSerial
         // Obtain the entry time.
         entry_time = std::chrono::high_resolution_clock::now().time_since_epoch() ;
 
-        do
+        // Read until the line ends with the terminator. The condition checks
+        // the bytes actually read, so any terminator value, including '\0',
+        // is matched only after at least one byte has arrived.
+        while (dataString.empty() ||
+               dataString.back() != lineTerminator)
         {
             // Obtain the current time.
             current_time = std::chrono::high_resolution_clock::now().time_since_epoch() ;
@@ -2576,11 +2578,13 @@ namespace LibSerial
 
             remaining_ms = msTimeout - elapsed_ms ;
 
+            char next_char = 0 ;
+
             this->ReadByte(next_char,
                            remaining_ms) ;
 
             dataString += next_char ;
-        } while (next_char != lineTerminator) ;
+        }
     }
 
     inline
