@@ -1,112 +1,207 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
-  "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 
 
-<html xmlns="http://www.w3.org/1999/xhtml">
-  <head>
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    
-    <title>Design Documentation &mdash; LibSerial 0.6.0rc3 documentation</title>
-    
-    <link rel="stylesheet" href="_static/default.css" type="text/css" />
-    <link rel="stylesheet" href="_static/pygments.css" type="text/css" />
-    
-    <script type="text/javascript">
-      var DOCUMENTATION_OPTIONS = {
-        URL_ROOT:    './',
-        VERSION:     '0.6.0rc3',
-        COLLAPSE_INDEX: false,
-        FILE_SUFFIX: '.html',
-        HAS_SOURCE:  true
-      };
-    </script>
-    <script type="text/javascript" src="_static/jquery.js"></script>
-    <script type="text/javascript" src="_static/underscore.js"></script>
-    <script type="text/javascript" src="_static/doctools.js"></script>
-    <script type="text/javascript" src="http://cdn.mathjax.org/mathjax/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
-    <link rel="top" title="LibSerial 0.6.0rc3 documentation" href="index.html" />
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Design Documentation &mdash; LibSerial 1.0.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=98b44b8a" />
+
+  
+      <script src="_static/jquery.js?v=958b65b0"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=8d563738"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="Links" href="links.html" />
     <link rel="prev" title="API Documentation" href="api_documentation.html" /> 
-  </head>
-  <body>
-    <div class="related">
-      <h3>Navigation</h3>
-      <ul>
-        <li class="right" style="margin-right: 10px">
-          <a href="genindex.html" title="General Index"
-             accesskey="I">index</a></li>
-        <li class="right" >
-          <a href="links.html" title="Links"
-             accesskey="N">next</a> |</li>
-        <li class="right" >
-          <a href="api_documentation.html" title="API Documentation"
-             accesskey="P">previous</a> |</li>
-        <li><a href="index.html">LibSerial 0.6.0rc3 documentation</a> &raquo;</li> 
-      </ul>
-    </div>  
+</head>
 
-    <div class="document">
-      <div class="documentwrapper">
-        <div class="bodywrapper">
-          <div class="body">
-            
-  <div class="section" id="design-documentation">
-<h1>Design Documentation<a class="headerlink" href="#design-documentation" title="Permalink to this headline">¶</a></h1>
-<p>Coming soon.</p>
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            LibSerial
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
 </div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="feature_summary.html">Feature Summary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="description.html">Description</a></li>
+<li class="toctree-l1"><a class="reference internal" href="download.html">Download</a></li>
+<li class="toctree-l1"><a class="reference internal" href="install.html">Install</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tutorial.html">Tutorial</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api_documentation.html">API Documentation</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Design Documentation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#libserial-s-coding-standards">LibSerial’s Coding standards</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#naming-convention">Naming Convention</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#indentation">Indentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#include-headers">Include Headers</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="links.html">Links</a></li>
+</ul>
 
-
-          </div>
         </div>
       </div>
-      <div class="sphinxsidebar">
-        <div class="sphinxsidebarwrapper">
-  <h4>Previous topic</h4>
-  <p class="topless"><a href="api_documentation.html"
-                        title="previous chapter">API Documentation</a></p>
-  <h4>Next topic</h4>
-  <p class="topless"><a href="links.html"
-                        title="next chapter">Links</a></p>
-  <h3>This Page</h3>
-  <ul class="this-page-menu">
-    <li><a href="_sources/design_documentation.txt"
-           rel="nofollow">Show Source</a></li>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">LibSerial</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Design Documentation</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/design_documentation.rst.txt" rel="nofollow"> View page source</a>
+      </li>
   </ul>
-<div id="searchbox" style="display: none">
-  <h3>Quick search</h3>
-    <form class="search" action="search.html" method="get">
-      <input type="text" name="q" />
-      <input type="submit" value="Go" />
-      <input type="hidden" name="check_keywords" value="yes" />
-      <input type="hidden" name="area" value="default" />
-    </form>
-    <p class="searchtip" style="font-size: 90%">
-    Enter search terms or a module, class or function name.
-    </p>
+  <hr/>
 </div>
-<script type="text/javascript">$('#searchbox').show(0);</script>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="design-documentation">
+<h1>Design Documentation<a class="headerlink" href="#design-documentation" title="Link to this heading"></a></h1>
+<section id="libserial-s-coding-standards">
+<h2>LibSerial’s Coding standards<a class="headerlink" href="#libserial-s-coding-standards" title="Link to this heading"></a></h2>
+<p>Try to utilize these guidelines if you are contributing the LibSerial as a
+developer.  Although we attempt to maintain these standards wherever practical,
+on occasion you might still discover a few deviations.</p>
+<p>Please familiarize yourselves with <a class="reference external" href="http://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines">C++ Core Guidelines</a> and try to
+follow these guidelines.</p>
+<p>LibSerial uses ISO standard C++ based on the C++14 standard.</p>
+<p>Use Doxygen style comments (with &#64; commands) for every:</p>
+<blockquote>
+<div><ul class="simple">
+<li><p>Class</p></li>
+<li><p>Data Member</p></li>
+<li><p>Function</p>
+<ul>
+<li><p>&#64;brief command for every function</p></li>
+<li><p>&#64;param command (if not void) for every parameter</p></li>
+<li><p>&#64;return command (if not void)</p></li>
+</ul>
+</li>
+<li><p>File</p>
+<ul>
+<li><p>&#64;file command, (except &#64;example files)</p></li>
+<li><p>&#64;copyright command</p></li>
+</ul>
+</li>
+</ul>
+</div></blockquote>
+<p>Allman (BSD) indentation style</p>
+<p>Classes/Namespace/Structure/Enumeration names: CamelCase
+Class methods: CamelCase
+Class members: mCamelCase</p>
+<p>Arguments to methods/functions: camelCase (lower case first word)</p>
+</section>
+<section id="naming-convention">
+<h2>Naming Convention<a class="headerlink" href="#naming-convention" title="Link to this heading"></a></h2>
+<p>Use CamelCase for Files, Classes, Namespace, Structures, Enumerations, Functions, Procedures, and Member Variables.</p>
+<p>Filenames are the name of the class or namespace within – one class per file.</p>
+<p>Classes, Namespaces, Structures, Enumerations, and Functions start with a capitalized letter and are nouns: (e.g. SerialPort, SerialStream, etc.).
+Inhertied functions may be exceptions.</p>
+<p>Function names are a description of the return value, and Procedure names are a strong verb followed by an object. (See Code Complete 2 §7.6 for the difference between a function and a procedure verb.)</p>
+<p>Function arguments start with a lowercase letter and are nouns; (e.g. numberOfBytes, etc.)</p>
+<p>Member Variables start with a lowercase letter “m” and are nouns; (e.g. mFileDescriptor, etc.).</p>
+<p>Use underscores for non-member functions and local variables, lower case with an underscore to separate words; (e.g. lower_case, short_names).</p>
+<p>Constants and Globals are named identically to variables.</p>
+<p>Do not use abbreviations and be as precise and descriptive with naming as possible.</p>
+</section>
+<section id="indentation">
+<h2>Indentation<a class="headerlink" href="#indentation" title="Link to this heading"></a></h2>
+<p>Indentation shall be 4 space characters, not tabs.</p>
+<p>Braces shall begin and end on the indentation level.</p>
+<p>Namespaces are NOT indented.</p>
+<p>Case statements are NOT indented.</p>
+<p>Class visibility statements are NOT indented (public, protected, private).</p>
+<p>One statement per line – this includes variable declarations.</p>
+<p>Do not put short if() …; statements on one line.</p>
+<p>If the constructor initializers don’t fit on a single line, put constructor initializer list items one per line, starting with the comma and aligned with the colon separator.  For example:</p>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">Class</span><span class="o">::</span><span class="n">Class</span><span class="p">()</span>
+<span class="w">    </span><span class="o">:</span><span class="w"> </span><span class="n">var1</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="w">    </span><span class="p">,</span><span class="w"> </span><span class="n">var2</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="w">    </span><span class="p">,</span><span class="w"> </span><span class="n">var3</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="p">...</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>The purpose of this indentation policy, which can feel “incorrect” at times is to ensure that changes are isolated to the minimum number of lines.  Our tools, (compilers, editors, diff viewers, and source code repository), all operate on a line-by-line basis.  When someone makes a change that affects a portion anywhere in the line, the tools consider the entire line changed.  This can lead to nasty issues like complex merge conflicts, or, worse, obscure the developer activity.</p>
+</section>
+<section id="include-headers">
+<h2>Include Headers<a class="headerlink" href="#include-headers" title="Link to this heading"></a></h2>
+<p>A good practice is to include headers in the order most local to least local and alphabetize your lists to avoid duplications. The purpose for this is to ensure that a proper dependency chain is maintained. As the project grows larger, these compilation failures sometimes can be difficult to identify and resolve.</p>
+<p>This means that header files have includes alphabetized in the order:</p>
+<ul class="simple">
+<li><p>project includes</p></li>
+<li><p>project dependency includes</p></li>
+<li><p>system includes</p></li>
+</ul>
+<p>Source files have the includes in the order:</p>
+<ul class="simple">
+<li><p>definition includes</p></li>
+<li><p>project includes</p></li>
+<li><p>project dependency includes</p></li>
+<li><p>system includes</p></li>
+</ul>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="api_documentation.html" class="btn btn-neutral float-left" title="API Documentation" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="links.html" class="btn btn-neutral float-right" title="Links" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2004-2018, LibSerial Development Team.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
         </div>
       </div>
-      <div class="clearer"></div>
-    </div>
-    <div class="related">
-      <h3>Navigation</h3>
-      <ul>
-        <li class="right" style="margin-right: 10px">
-          <a href="genindex.html" title="General Index"
-             >index</a></li>
-        <li class="right" >
-          <a href="links.html" title="Links"
-             >next</a> |</li>
-        <li class="right" >
-          <a href="api_documentation.html" title="API Documentation"
-             >previous</a> |</li>
-        <li><a href="index.html">LibSerial 0.6.0rc3 documentation</a> &raquo;</li> 
-      </ul>
-    </div>
-    <div class="footer">
-        &copy; Copyright 2015, CrayzeeWulf.
-      Created using <a href="http://sphinx-doc.org/">Sphinx</a> 1.2.3.
-    </div>
-  </body>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
 </html>

@@ -1,147 +1,175 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
-  "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 
 
-<html xmlns="http://www.w3.org/1999/xhtml">
-  <head>
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    
-    <title>Description &mdash; LibSerial 0.6.0rc3 documentation</title>
-    
-    <link rel="stylesheet" href="_static/default.css" type="text/css" />
-    <link rel="stylesheet" href="_static/pygments.css" type="text/css" />
-    
-    <script type="text/javascript">
-      var DOCUMENTATION_OPTIONS = {
-        URL_ROOT:    './',
-        VERSION:     '0.6.0rc3',
-        COLLAPSE_INDEX: false,
-        FILE_SUFFIX: '.html',
-        HAS_SOURCE:  true
-      };
-    </script>
-    <script type="text/javascript" src="_static/jquery.js"></script>
-    <script type="text/javascript" src="_static/underscore.js"></script>
-    <script type="text/javascript" src="_static/doctools.js"></script>
-    <script type="text/javascript" src="http://cdn.mathjax.org/mathjax/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
-    <link rel="top" title="LibSerial 0.6.0rc3 documentation" href="index.html" />
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Description &mdash; LibSerial 1.0.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=98b44b8a" />
+
+  
+      <script src="_static/jquery.js?v=958b65b0"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=8d563738"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="Download" href="download.html" />
     <link rel="prev" title="Feature Summary" href="feature_summary.html" /> 
-  </head>
-  <body>
-    <div class="related">
-      <h3>Navigation</h3>
-      <ul>
-        <li class="right" style="margin-right: 10px">
-          <a href="genindex.html" title="General Index"
-             accesskey="I">index</a></li>
-        <li class="right" >
-          <a href="download.html" title="Download"
-             accesskey="N">next</a> |</li>
-        <li class="right" >
-          <a href="feature_summary.html" title="Feature Summary"
-             accesskey="P">previous</a> |</li>
-        <li><a href="index.html">LibSerial 0.6.0rc3 documentation</a> &raquo;</li> 
-      </ul>
-    </div>  
+</head>
 
-    <div class="document">
-      <div class="documentwrapper">
-        <div class="bodywrapper">
-          <div class="body">
-            
-  <div class="section" id="description">
-<h1>Description<a class="headerlink" href="#description" title="Permalink to this headline">¶</a></h1>
-<p>LibSerial provides a collection of C++ classes that allow one to access serial
-ports on POSIX systems like standard C++ iostream objects. The SerialStream
-class represents the primary class that is expected to be used by developers to
-access serial ports as iostream objects. Additionally a SerialPort class is
-available to provide access to serial ports without using the standard C++
-iostream interface. This is useful for embedded systems where a complete C++
-STL may not be available. Member functions are provided for setting various
-parameters of the serial ports such as the baud rate, character size, flow
-control and others. The idea is to simplify serial port programming on POSIX
-systems. For example, using libserial, you can do the following:</p>
-<div class="highlight-c++"><div class="highlight"><pre><span></span><span class="cp">#include</span> <span class="cpf">&lt;SerialStream.h&gt;</span><span class="cp"></span>
-<span class="c1">//</span>
-<span class="c1">// Open the serial port.</span>
-<span class="c1">//</span>
-<span class="n">SerialStream</span> <span class="nf">serial_port</span><span class="p">(</span> <span class="s">&quot;/dev/ttyS0&quot;</span> <span class="p">)</span> <span class="p">;</span>
-<span class="c1">//</span>
-<span class="c1">// Set the baud rate of the serial port.</span>
-<span class="c1">//</span>
-<span class="n">serial_port</span><span class="p">.</span><span class="n">SetBaudRate</span><span class="p">(</span> <span class="n">SerialStreamBuf</span><span class="o">::</span><span class="n">BAUD_9600</span> <span class="p">)</span> <span class="p">;</span>
-<span class="c1">//</span>
-<span class="c1">// Read a character from the serial port.</span>
-<span class="c1">//</span>
-<span class="kt">char</span> <span class="n">next_char</span> <span class="p">;</span>
-<span class="n">serial_port</span> <span class="o">&gt;&gt;</span> <span class="n">next_char</span> <span class="p">;</span>
-<span class="c1">//</span>
-<span class="c1">// Write the character back to the serial port.</span>
-<span class="c1">//</span>
-<span class="n">serial_port</span> <span class="o">&lt;&lt;</span> <span class="n">next_char</span> <span class="p">;</span>
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html" class="icon icon-home">
+            LibSerial
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="feature_summary.html">Feature Summary</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Description</a></li>
+<li class="toctree-l1"><a class="reference internal" href="download.html">Download</a></li>
+<li class="toctree-l1"><a class="reference internal" href="install.html">Install</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tutorial.html">Tutorial</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api_documentation.html">API Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design_documentation.html">Design Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="links.html">Links</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">LibSerial</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Description</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/description.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="description">
+<h1>Description<a class="headerlink" href="#description" title="Link to this heading"></a></h1>
+<p>LibSerial was created to simplify serial port programming on POSIX
+systems through a collection of object oriented C++ classes.</p>
+<p>The <cite>SerialPort</cite> class allows simplified access to serial port
+settings and usage through a convenient set of methods.
+This class is useful for embedded systems where a complete C++ STL
+may not be available.</p>
+<p>The <cite>SerialStream</cite> class allows access to serial ports in the same manner as
+standard C++ iostream objects.</p>
+<p>Methods are provided for setting serial port parameters
+such as baud rate, character size, flow control, etc.</p>
+<p>Here is short example using libserial:</p>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;libserial/SerialPort.h&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;libserial/SerialStream.h&gt;</span>
+
+<span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">LibSerial</span><span class="p">;</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span>
+<span class="p">{</span>
+<span class="w">   </span><span class="c1">// Instantiate a Serial Port and a Serial Stream object.</span>
+<span class="w">   </span><span class="n">SerialPort</span><span class="w"> </span><span class="n">serial_port</span><span class="p">;</span>
+<span class="w">   </span><span class="n">SerialStream</span><span class="w"> </span><span class="n">serial_stream</span><span class="p">;</span>
+
+<span class="w">   </span><span class="c1">// Open the hardware serial ports.</span>
+<span class="w">   </span><span class="n">serial_port</span><span class="p">.</span><span class="n">Open</span><span class="p">(</span><span class="w"> </span><span class="s">&quot;/dev/ttyUSB0&quot;</span><span class="w"> </span><span class="p">);</span>
+<span class="w">   </span><span class="n">serial_stream</span><span class="p">.</span><span class="n">Open</span><span class="p">(</span><span class="w"> </span><span class="s">&quot;/dev/ttyUSB1&quot;</span><span class="w"> </span><span class="p">);</span>
+
+<span class="w">   </span><span class="c1">// Set the baud rates.</span>
+<span class="w">   </span><span class="n">serial_port</span><span class="p">.</span><span class="n">SetBaudRate</span><span class="p">(</span><span class="w"> </span><span class="n">BaudRate</span><span class="o">::</span><span class="n">BAUD_115200</span><span class="w"> </span><span class="p">);</span>
+<span class="w">   </span><span class="n">serial_stream</span><span class="p">.</span><span class="n">SetBaudRate</span><span class="p">(</span><span class="w"> </span><span class="n">BaudRate</span><span class="o">::</span><span class="n">BAUD_115200</span><span class="w"> </span><span class="p">);</span>
+
+<span class="w">   </span><span class="kt">char</span><span class="w"> </span><span class="n">write_byte_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">&#39;a&#39;</span><span class="p">;</span>
+<span class="w">   </span><span class="kt">char</span><span class="w"> </span><span class="n">write_byte_2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">&#39;b&#39;</span><span class="p">;</span>
+
+<span class="w">   </span><span class="kt">char</span><span class="w"> </span><span class="n">read_byte_1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">&#39;A&#39;</span><span class="p">;</span>
+<span class="w">   </span><span class="kt">char</span><span class="w"> </span><span class="n">read_byte_2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">&#39;B&#39;</span><span class="p">;</span>
+
+<span class="w">   </span><span class="c1">// Write a character.</span>
+<span class="w">   </span><span class="n">serial_port</span><span class="p">.</span><span class="n">Write</span><span class="p">(</span><span class="o">&amp;</span><span class="n">write_byte_1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">   </span><span class="n">serial_stream</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">write_byte_2</span><span class="p">;</span>
+
+<span class="w">   </span><span class="c1">// Read a character.</span>
+<span class="w">   </span><span class="n">serial_port</span><span class="p">.</span><span class="n">Read</span><span class="p">(</span><span class="n">read_byte_1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">   </span><span class="n">serial_stream</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">read_byte_2</span><span class="p">;</span>
+
+<span class="w">   </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">&quot;serial_port read:   &quot;</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">read_byte_1</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+<span class="w">   </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">&quot;serial_stream read: &quot;</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">read_byte_2</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">endl</span><span class="p">;</span>
+
+<span class="w">   </span><span class="c1">// Close the Serial Port and Serial Stream.</span>
+<span class="w">   </span><span class="n">serial_port</span><span class="p">.</span><span class="n">Close</span><span class="p">();</span>
+<span class="w">   </span><span class="n">serial_stream</span><span class="p">.</span><span class="n">Close</span><span class="p">();</span>
+<span class="p">}</span>
 </pre></div>
 </div>
 <p>In addition to the C++ programming languge, LibSerial releases after version
 0.6.0 also provide bindings to several scripting languages such as Python,
 Perl, PHP, Java, and Ruby. This provides developers a wide range languages to
 select when writing applications that need access to serial ports on POSIX
-compatible operating systems. LibSerial has received most extensive testing
-under Linux operating system.</p>
-</div>
+compatible operating systems. LibSerial has received the most extensive testing
+on (Debian) Linux operating systems.</p>
+</section>
 
 
+           </div>
           </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="feature_summary.html" class="btn btn-neutral float-left" title="Feature Summary" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="download.html" class="btn btn-neutral float-right" title="Download" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2004-2018, LibSerial Development Team.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
         </div>
       </div>
-      <div class="sphinxsidebar">
-        <div class="sphinxsidebarwrapper">
-  <h4>Previous topic</h4>
-  <p class="topless"><a href="feature_summary.html"
-                        title="previous chapter">Feature Summary</a></p>
-  <h4>Next topic</h4>
-  <p class="topless"><a href="download.html"
-                        title="next chapter">Download</a></p>
-  <h3>This Page</h3>
-  <ul class="this-page-menu">
-    <li><a href="_sources/description.txt"
-           rel="nofollow">Show Source</a></li>
-  </ul>
-<div id="searchbox" style="display: none">
-  <h3>Quick search</h3>
-    <form class="search" action="search.html" method="get">
-      <input type="text" name="q" />
-      <input type="submit" value="Go" />
-      <input type="hidden" name="check_keywords" value="yes" />
-      <input type="hidden" name="area" value="default" />
-    </form>
-    <p class="searchtip" style="font-size: 90%">
-    Enter search terms or a module, class or function name.
-    </p>
-</div>
-<script type="text/javascript">$('#searchbox').show(0);</script>
-        </div>
-      </div>
-      <div class="clearer"></div>
-    </div>
-    <div class="related">
-      <h3>Navigation</h3>
-      <ul>
-        <li class="right" style="margin-right: 10px">
-          <a href="genindex.html" title="General Index"
-             >index</a></li>
-        <li class="right" >
-          <a href="download.html" title="Download"
-             >next</a> |</li>
-        <li class="right" >
-          <a href="feature_summary.html" title="Feature Summary"
-             >previous</a> |</li>
-        <li><a href="index.html">LibSerial 0.6.0rc3 documentation</a> &raquo;</li> 
-      </ul>
-    </div>
-    <div class="footer">
-        &copy; Copyright 2015, CrayzeeWulf.
-      Created using <a href="http://sphinx-doc.org/">Sphinx</a> 1.2.3.
-    </div>
-  </body>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
 </html>
