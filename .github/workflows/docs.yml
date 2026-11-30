@@ -1,8 +1,11 @@
 name: Publish documentation
 
-# Builds the Sphinx user manual from master and publishes the HTML to the
-# gh-pages branch. gh-pages is a docs-only branch with no history shared
-# with master: each run adds one commit that replaces the site contents.
+# Builds the Sphinx user manual from master and deploys the HTML to GitHub
+# Pages with the official Pages actions.
+#
+# One-time setup (repository admin): Settings -> Pages -> Build and
+# deployment -> Source: "GitHub Actions". Deploying this way needs no
+# personal access token, and nothing is committed to the gh-pages branch.
 
 on:
   push:
@@ -12,54 +15,53 @@ on:
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
+# Read the source, and deploy to Pages with an OIDC-verified token.
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
 
+# Let a deployment that is in progress finish; queue at most one more.
 concurrency:
-  group: publish-docs
+  group: pages
   cancel-in-progress: false
 
 jobs:
-  publish:
+  build:
+    # Only master is published. workflow_dispatch can be started from any
+    # branch that contains this workflow, so skip the run on other refs.
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
       - name: Check out master
-        uses: actions/checkout@v4
-        with:
-          path: src
-
-      - name: Check out gh-pages
-        uses: actions/checkout@v4
-        with:
-          ref: gh-pages
-          path: site
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
       - name: Install Sphinx
         run: pip install sphinx==8.2.3 sphinx-rtd-theme==3.1.0
 
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
       - name: Build HTML
-        run: sphinx-build -b html src/docs/user_manual build/html
+        run: sphinx-build -b html docs/user_manual build/html
 
-      - name: Replace site contents
-        run: |
-          find site -mindepth 1 -maxdepth 1 ! -name .git ! -name .nojekyll -exec rm -rf {} +
-          rsync -a --exclude .buildinfo --exclude .doctrees build/html/ site/
-          touch site/.nojekyll
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/html
 
-      - name: Commit and push
-        working-directory: site
-        run: |
-          git add -A
-          if git diff --cached --quiet; then
-            echo "Documentation unchanged; nothing to publish."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Regenerate Sphinx documentation from master ${GITHUB_SHA::7}"
-          git push origin gh-pages
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
