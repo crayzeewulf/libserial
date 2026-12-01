@@ -47,7 +47,7 @@ namespace LibSerial
                                const FlowControl&   flowControlType,
                                const Parity&        parityType,
                                const StopBits&      stopBits,
-                               bool                 exclusive) :
+                               const bool           exclusive) :
         std::iostream(nullptr)
     {
         this->Open(fileName, std::ios_base::in | std::ios_base::out, exclusive) ;  // NOLINT (fuchsia-default-arguments)
@@ -83,7 +83,7 @@ namespace LibSerial
     void
     SerialStream::Open(const std::string& fileName,
                        const std::ios_base::openmode& openMode,
-                       bool exclusive)
+                       const bool exclusive)
     try
     {
         // Create a new SerialStreamBuf if one does not exist. 

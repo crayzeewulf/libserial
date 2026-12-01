@@ -237,7 +237,7 @@ namespace LibSerial
          * @brief Sets the minimum number of characters for non-canonical reads.
          * @param vmin the number of minimum characters to be set.
          */
-        void SetVMin(const short vmin) ;
+        void SetVMin(short vmin) ;
 
         /**
          * @brief Gets the VMIN value for the device, which represents the
@@ -250,7 +250,7 @@ namespace LibSerial
          * @brief Sets character buffer timeout for non-canonical reads in deciseconds.
          * @param vtime The timeout value in deciseconds to be set.
          */
-        void SetVTime(const short vtime) ;
+        void SetVTime(short vtime) ;
 
         /**
          * @brief Gets the current timeout value for non-canonical reads in deciseconds.
@@ -262,7 +262,7 @@ namespace LibSerial
          * @brief Sets the serial port DTR line status.
          * @param dtrState The state to set the DTR line
          */
-        void SetDTR(const bool dtrState) ;
+        void SetDTR(bool dtrState) ;
 
         /**
          * @brief Gets the serial port DTR line status.
@@ -274,7 +274,7 @@ namespace LibSerial
          * @brief Sets the serial port RTS line status.
          * @param rtsState The state to set the RTS line
          */
-        void SetRTS(const bool rtsState) ;
+        void SetRTS(bool rtsState) ;
 
         /**
          * @brief Gets the serial port RTS line status.
@@ -411,7 +411,7 @@ namespace LibSerial
          * @param dataCharArray Pointer to the bytes to write.
          * @param size The number of bytes to write.
          */
-        void Write(const char* const dataCharArray, size_t size) ;
+        void Write(const char* dataCharArray, size_t size) ;
 
         /**
          * @brief Writes a single byte to the serial port.
@@ -545,7 +545,7 @@ namespace LibSerial
                            const FlowControl&   flowControlType,
                            const Parity&        parityType,
                            const StopBits&      stopBits,
-                           bool                 exclusive)
+                           const bool           exclusive)
         : mImpl(new Implementation(fileName,
                                    baudRate,
                                    characterSize,
@@ -574,7 +574,7 @@ namespace LibSerial
     void
     SerialPort::Open(const std::string& fileName,
                      const std::ios_base::openmode& openMode,
-                     bool exclusive)
+                     const bool exclusive)
     {
         mImpl->Open(fileName,
                     openMode,
@@ -846,7 +846,7 @@ namespace LibSerial
     }
 
     void
-    SerialPort::Write(const char* const dataCharArray, size_t size)
+    SerialPort::Write(const char* const dataCharArray, const size_t size)
     {
         mImpl->Write(dataCharArray, size) ;
     }
@@ -897,7 +897,7 @@ namespace LibSerial
                                                const FlowControl&   flowControlType,
                                                const Parity&        parityType,
                                                const StopBits&      stopBits,
-                                               bool                 exclusive)
+                                               const bool           exclusive)
     {
         this->Open(fileName, std::ios_base::in | std::ios_base::out, exclusive) ;
         this->SetBaudRate(baudRate) ;
@@ -932,7 +932,7 @@ namespace LibSerial
     void
     SerialPort::Implementation::Open(const std::string& fileName,
                                      const std::ios_base::openmode& openMode,
-                                     bool exclusive)
+                                     const bool exclusive)
     {
         // Throw an exception if the port is already open.
         if (this->IsOpen())
