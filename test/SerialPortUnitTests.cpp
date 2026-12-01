@@ -1522,6 +1522,46 @@ protected:
     SerialPort mPort {} ;
 } ;
 
+/**
+ * @brief Hardware-independent blocking status tests using a pseudoterminal.
+ */
+class SerialPortBlockingStatusTests : public SerialPortReadLineTests
+{
+protected:
+    /**
+     * @brief Returns true if the port's descriptor is in blocking mode,
+     *        read directly from the descriptor's file status flags.
+     */
+    bool IsDescriptorBlocking()
+    {
+        const int flags = fcntl(mPort.GetFileDescriptor(), F_GETFL) ; // NOLINT (hicpp-vararg)
+        EXPECT_NE(flags, -1) ;
+        return (flags & O_NONBLOCK) == 0 ; // NOLINT (hicpp-signed-bitwise)
+    }
+} ;
+
+TEST_F(SerialPortBlockingStatusTests, testGetMatchesDescriptorFlags)
+{
+    // Ports are opened non-blocking.
+    EXPECT_FALSE(IsDescriptorBlocking()) ;
+    EXPECT_FALSE(mPort.GetSerialPortBlockingStatus()) ;
+
+    mPort.SetSerialPortBlockingStatus(true) ;
+    EXPECT_TRUE(IsDescriptorBlocking()) ;
+    EXPECT_TRUE(mPort.GetSerialPortBlockingStatus()) ;
+
+    mPort.SetSerialPortBlockingStatus(false) ;
+    EXPECT_FALSE(IsDescriptorBlocking()) ;
+    EXPECT_FALSE(mPort.GetSerialPortBlockingStatus()) ;
+}
+
+TEST_F(SerialPortBlockingStatusTests, testClosedPortThrows)
+{
+    mPort.Close() ;
+    EXPECT_THROW(mPort.GetSerialPortBlockingStatus(), NotOpen) ;
+    EXPECT_THROW(mPort.SetSerialPortBlockingStatus(true), NotOpen) ;
+}
+
 TEST_F(SerialPortReadLineTests, testAllByteTerminators)
 {
     for (unsigned int value = 0; value <= 255; ++value)

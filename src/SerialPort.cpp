@@ -2078,7 +2078,14 @@ namespace LibSerial
             throw NotOpen(ERR_MSG_PORT_NOT_OPEN) ;
         }
 
-        int flags = fcntl(this->mFileDescriptor, F_GETFL, 0) ;
+        const int flags = fcntl(this->mFileDescriptor, F_GETFL, 0) ;
+
+        // Without this check a failed F_GETFL (-1) would be written back
+        // below as a flag word with every bit set.
+        if (flags == -1)
+        {
+            throw std::runtime_error(std::strerror(errno)) ;
+        }
 
         if (blockingStatus)
         {
@@ -2112,8 +2119,6 @@ namespace LibSerial
             throw NotOpen(ERR_MSG_PORT_NOT_OPEN) ;
         }
 
-        bool blocking_status = false ;
-
         const int flags = fcntl(this->mFileDescriptor, F_GETFL, 0) ;
 
         if (flags == -1)
@@ -2121,12 +2126,8 @@ namespace LibSerial
             throw std::runtime_error(std::strerror(errno)) ;
         }
 
-        if (flags == (flags | O_NONBLOCK)) // NOLINT (hicpp-signed-bitwise)
-        {
-            blocking_status = true ;
-        }
-
-        return blocking_status ;
+        // The port is blocking when O_NONBLOCK is not set.
+        return (flags & O_NONBLOCK) == 0 ; // NOLINT (hicpp-signed-bitwise)
     }
 
     inline
