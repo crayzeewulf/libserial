@@ -200,6 +200,12 @@ namespace LibSerial
         void testSerialPortReadStringWriteCharArray() ;
 
         /**
+         * @brief Tests for correct functionality of the Read(char* const, size_t, size_t) method,
+         *        including every byte value, timeouts, and argument checks.
+         */
+        void testSerialPortReadCharArrayWriteCharArray() ;
+
+        /**
          * @brief Tests for correct functionality of the ReadByte() and WriteByte() methods.
          */
         void testSerialPortReadByteWriteByte() ;

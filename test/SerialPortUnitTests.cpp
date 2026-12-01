@@ -34,9 +34,11 @@
 #include "SerialPortUnitTests.h"
 #include "UnitTests.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <fcntl.h>
+#include <future>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -1098,6 +1100,104 @@ SerialPortUnitTests::testSerialPortReadStringWriteCharArray()
 }
 
 void
+SerialPortUnitTests::testSerialPortReadCharArrayWriteCharArray()
+{
+    serialPort1.Open(SERIAL_PORT_1) ;
+    serialPort2.Open(SERIAL_PORT_2) ;
+
+    ASSERT_TRUE(serialPort1.IsOpen()) ;
+    ASSERT_TRUE(serialPort2.IsOpen()) ;
+
+    // Every byte value, including NUL and high-bit bytes, arrives intact
+    // in a caller-supplied buffer (see issue #177).
+    constexpr size_t allBytesSize = 256 ;
+    char allBytesWritten[allBytesSize] ;
+    char allBytesRead[allBytesSize] ;
+
+    for (size_t i = 0; i < allBytesSize; i++)
+    {
+        allBytesWritten[i] = static_cast<char>(i) ;
+        allBytesRead[i] = static_cast<char>(~i) ;
+    }
+
+    // Allow enough time for 256 bytes even at low baud rates.
+    constexpr size_t allBytesTimeOutMilliseconds = 2000 ;
+
+    serialPort1.Write(allBytesWritten, allBytesSize) ;
+    serialPort1.DrainWriteBuffer() ;
+
+    serialPort2.Read(allBytesRead, allBytesSize, allBytesTimeOutMilliseconds) ;
+
+    ASSERT_EQ(std::string(allBytesRead, allBytesSize),
+              std::string(allBytesWritten, allBytesSize)) ;
+
+    // Only numberOfBytes bytes are written into the buffer; the bytes after
+    // it are left untouched, and the unread data stays at the port.
+    const char sentCharArray[] = {'a', '\0', 'b', 'c', 'd', 'e'} ;
+    const size_t sentSize = sizeof(sentCharArray) ;
+    const size_t firstReadSize = 4 ;
+    const char canary = '#' ;
+
+    char receivedCharArray[sentSize] ;
+    std::fill(receivedCharArray, receivedCharArray + sentSize, canary) ;
+
+    serialPort2.Write(sentCharArray, sentSize) ;
+    serialPort2.DrainWriteBuffer() ;
+
+    serialPort1.Read(receivedCharArray, firstReadSize, timeOutMilliseconds) ;
+
+    ASSERT_EQ(std::string(receivedCharArray, firstReadSize),
+              std::string(sentCharArray, firstReadSize)) ;
+    ASSERT_EQ(receivedCharArray[firstReadSize], canary) ;
+    ASSERT_EQ(receivedCharArray[firstReadSize + 1], canary) ;
+
+    serialPort1.Read(receivedCharArray + firstReadSize,
+                     sentSize - firstReadSize,
+                     timeOutMilliseconds) ;
+
+    ASSERT_EQ(std::string(receivedCharArray, sentSize),
+              std::string(sentCharArray, sentSize)) ;
+
+    // When fewer bytes arrive than requested, ReadTimeout is thrown and the
+    // bytes that did arrive are at the start of the buffer.
+    const char shortCharArray[] = {'x', '\0', 'z'} ;
+    const size_t shortSize = sizeof(shortCharArray) ;
+    char shortReadCharArray[shortSize + 2] ;
+
+    serialPort1.Write(shortCharArray, shortSize) ;
+    serialPort1.DrainWriteBuffer() ;
+
+    ASSERT_THROW(serialPort2.Read(shortReadCharArray,
+                                  sizeof(shortReadCharArray),
+                                  timeOutMilliseconds),
+                 ReadTimeout) ;
+
+    ASSERT_EQ(std::string(shortReadCharArray, shortSize),
+              std::string(shortCharArray, shortSize)) ;
+
+    // A zero-length read returns at once, even with a null pointer and no
+    // data waiting.
+    char unusedChar = canary ;
+    ASSERT_NO_THROW(serialPort1.Read(&unusedChar, 0, timeOutMilliseconds)) ;
+    ASSERT_EQ(unusedChar, canary) ;
+    ASSERT_NO_THROW(serialPort1.Read(nullptr, 0)) ;
+
+    // A null pointer with a nonzero size is rejected.
+    ASSERT_THROW(serialPort1.Read(nullptr, 1, timeOutMilliseconds),
+                 std::invalid_argument) ;
+
+    serialPort1.Close() ;
+    serialPort2.Close() ;
+
+    ASSERT_FALSE(serialPort1.IsOpen()) ;
+    ASSERT_FALSE(serialPort2.IsOpen()) ;
+
+    // Reading from a closed port throws.
+    ASSERT_THROW(serialPort1.Read(allBytesRead, allBytesSize, timeOutMilliseconds),
+                 NotOpen) ;
+}
+
+void
 SerialPortUnitTests::testSerialPortReadByteWriteByte()
 {
     serialPort1.Open(SERIAL_PORT_1) ;
@@ -1459,6 +1559,16 @@ TEST_F(SerialPortUnitTests, testSerialPortReadStringWriteCharArray)
     }
 }
 
+TEST_F(SerialPortUnitTests, testSerialPortReadCharArrayWriteCharArray)
+{
+    SCOPED_TRACE("Serial Port Read(char*, size_t) and Write(const char*, size_t) Test") ;
+
+    for (size_t i = 0; i < TEST_ITERATIONS; i++)
+    {
+        testSerialPortReadCharArrayWriteCharArray() ;
+    }
+}
+
 TEST_F(SerialPortUnitTests, testSerialPortReadByteWriteByte)
 {
     SCOPED_TRACE("Serial Port ReadByte() and WriteByte() Test") ;
@@ -1643,4 +1753,171 @@ TEST_F(SerialPortReadLineTests, testClosedPortPreservesOutput)
     std::string actual = "old contents" ;
     EXPECT_THROW(mPort.ReadLine(actual, '\0', 100), NotOpen) ;
     EXPECT_EQ(actual, "old contents") ;
+}
+
+/**
+ * @brief Hardware-independent Read(char* const, size_t, size_t) timeout
+ *        tests using a pseudoterminal.
+ */
+class SerialPortReadCharArrayTests : public SerialPortReadLineTests
+{
+} ;
+
+TEST_F(SerialPortReadCharArrayTests, testBlockingModeHonorsTimeout)
+{
+    // In blocking mode a bare read() waits for data, so the timeout must not
+    // depend on read() returning.
+    mPort.SetSerialPortBlockingStatus(true) ;
+
+    char buffer[1] = {} ;
+    auto result = std::async(std::launch::async, [this, &buffer]() -> std::string
+    {
+        try
+        {
+            mPort.Read(buffer, sizeof(buffer), 50) ;
+            return "no exception" ;
+        }
+        catch (const ReadTimeout&)
+        {
+            return "ReadTimeout" ;
+        }
+        catch (const std::exception& e)
+        {
+            return e.what() ;
+        }
+    }) ;
+
+    if (result.wait_for(std::chrono::seconds(2)) != std::future_status::ready)
+    {
+        // Unblock the read so the test can finish, then report the failure.
+        ASSERT_EQ(write(mMaster, "x", 1), 1) ;
+        result.wait() ;
+        FAIL() << "Read() blocked far past its 50 ms timeout in blocking mode" ;
+    }
+
+    EXPECT_EQ(result.get(), "ReadTimeout") ;
+}
+
+TEST_F(SerialPortReadCharArrayTests, testLateArrivalTimesOut)
+{
+    // At 50 baud one byte takes 160 ms, so waiting a whole byte time between
+    // read attempts would overshoot a 10 ms timeout and accept a byte that
+    // arrives at 50 ms.
+    mPort.SetBaudRate(BaudRate::BAUD_50) ;
+
+    std::thread writer([this]()
+    {
+        std::this_thread::sleep_for(std::chrono::milliseconds(50)) ;
+        EXPECT_EQ(write(mMaster, "x", 1), 1) ;
+    }) ;
+
+    char buffer[1] = {} ;
+    const auto start = std::chrono::steady_clock::now() ;
+    EXPECT_THROW(mPort.Read(buffer, sizeof(buffer), 10), ReadTimeout) ;
+    const auto elapsed = std::chrono::steady_clock::now() - start ;
+    writer.join() ;
+
+    EXPECT_LT(elapsed, std::chrono::milliseconds(45)) ;
+}
+
+TEST_F(SerialPortReadCharArrayTests, testDelayedDataWithinTimeout)
+{
+    // Data that arrives in pieces before the deadline is read in full, in
+    // both non-blocking and blocking mode.
+    for (const bool blocking : {false, true})
+    {
+        SCOPED_TRACE(blocking ? "blocking" : "non-blocking") ;
+        mPort.SetSerialPortBlockingStatus(blocking) ;
+
+        std::thread writer([this]()
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(20)) ;
+            EXPECT_EQ(write(mMaster, "ab", 2), 2) ;
+            std::this_thread::sleep_for(std::chrono::milliseconds(20)) ;
+            EXPECT_EQ(write(mMaster, std::string("\0d", 2).data(), 2), 2) ;
+        }) ;
+
+        char buffer[4] = {} ;
+        EXPECT_NO_THROW(mPort.Read(buffer, sizeof(buffer), 1000)) ;
+        writer.join() ;
+
+        EXPECT_EQ(std::string(buffer, sizeof(buffer)), std::string("ab\0d", 4)) ;
+    }
+}
+
+TEST_F(SerialPortReadCharArrayTests, testReadErrorIsNotReportedAsTimeout)
+{
+    mPort.Close() ;
+    mPort.Open(ptsname(mMaster), std::ios_base::out) ;
+
+    char buffer[1] = {} ;
+    try
+    {
+        mPort.Read(buffer, sizeof(buffer), 100) ;
+        FAIL() << "Expected a read error on a write-only port" ;
+    }
+    catch (const ReadTimeout&)
+    {
+        FAIL() << "A read error must not be reported as a timeout" ;
+    }
+    catch (const std::runtime_error&)
+    {
+    }
+}
+
+TEST_F(SerialPortReadCharArrayTests, testBlockingModeNonDefaultVMinVTimeHonorsTimeout)
+{
+    // With VMIN=2 and VTIME=2 (200 ms) in blocking mode, a bare read() for
+    // two bytes with only one queued waits for the VTIME inter-byte timer,
+    // which must not stretch a 50 ms Read() timeout.
+    mPort.SetSerialPortBlockingStatus(true) ;
+    mPort.SetVMin(2) ;
+    mPort.SetVTime(2) ;
+    ASSERT_EQ(write(mMaster, "x", 1), 1) ;
+
+    char buffer[2] = {} ;
+    const auto start = std::chrono::steady_clock::now() ;
+    EXPECT_THROW(mPort.Read(buffer, sizeof(buffer), 50), ReadTimeout) ;
+    const auto elapsed = std::chrono::steady_clock::now() - start ;
+
+    EXPECT_LT(elapsed, std::chrono::milliseconds(150)) ;
+    EXPECT_EQ(buffer[0], 'x') ;
+
+    // The caller's settings are left as they were.
+    EXPECT_TRUE(mPort.GetSerialPortBlockingStatus()) ;
+    EXPECT_EQ(mPort.GetVMin(), 2) ;
+    EXPECT_EQ(mPort.GetVTime(), 2) ;
+}
+
+TEST_F(SerialPortReadCharArrayTests, testVMinLargerThanRequestDoesNotBlockRead)
+{
+    // A VMIN threshold larger than the number of bytes requested must not
+    // stop Read() from returning the bytes it asked for, in either mode.
+    for (const bool blocking : {true, false})
+    {
+        SCOPED_TRACE(blocking ? "blocking" : "non-blocking") ;
+        mPort.SetSerialPortBlockingStatus(blocking) ;
+        mPort.SetVMin(2) ;
+        mPort.SetVTime(0) ;
+
+        // One byte already queued.
+        ASSERT_EQ(write(mMaster, "a", 1), 1) ;
+        char buffer[1] = {} ;
+        EXPECT_NO_THROW(mPort.Read(buffer, sizeof(buffer), 200)) ;
+        EXPECT_EQ(buffer[0], 'a') ;
+
+        // One byte arriving after Read() has started waiting.
+        std::thread writer([this]()
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(30)) ;
+            EXPECT_EQ(write(mMaster, "b", 1), 1) ;
+        }) ;
+        buffer[0] = 0 ;
+        EXPECT_NO_THROW(mPort.Read(buffer, sizeof(buffer), 500)) ;
+        writer.join() ;
+        EXPECT_EQ(buffer[0], 'b') ;
+
+        EXPECT_EQ(mPort.GetSerialPortBlockingStatus(), blocking) ;
+        EXPECT_EQ(mPort.GetVMin(), 2) ;
+    }
 }
