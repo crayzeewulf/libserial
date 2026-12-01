@@ -1,5 +1,6 @@
 ADD_EXECUTABLE(UnitTests
   SerialPortUnitTests.cpp
+  AvailablePortsUnitTests.cpp
   SerialStreamUnitTests.cpp
   MultiThreadUnitTests.cpp
   UnitTests.cpp
@@ -9,6 +10,15 @@ TARGET_LINK_LIBRARIES(UnitTests
   libserial_static
   ${GTestMain}
 )
+
+#
+# AvailablePortsUnitTests.cpp intercepts open() and ioctl() to present fake
+# serial devices to GetAvailableSerialPorts(). The interceptors pass every
+# other call through to the real functions.
+#
+if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  TARGET_LINK_LIBRARIES(UnitTests "-Wl,--wrap=open,--wrap=ioctl")
+endif()
 
 ADD_EXECUTABLE(unit_tests
   unit_tests.cpp
