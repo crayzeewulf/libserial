@@ -53,6 +53,10 @@ AC_ARG_ENABLE([tests],
 	[], [enable_tests=yes])
 AM_CONDITIONAL([TESTS], [test "${enable_tests}" != "no"])
 
+dnl Values substituted into doxygen.conf.in, which is shared with CMake
+AC_SUBST([PROJECT_VERSION], [$PACKAGE_VERSION])
+AC_SUBST([LIBSERIAL_DOXYGEN_OUTPUT_DIRECTORY], [docs/doxygen])
+
 AC_OUTPUT([Makefile
 doxygen.conf
 libserial.spec
