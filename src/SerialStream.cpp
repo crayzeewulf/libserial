@@ -104,6 +104,28 @@ namespace LibSerial
     }
 
     void
+    SerialStream::OpenFileDescriptor(const int fileDescriptor,
+                                     const bool exclusive)
+    try
+    {
+        // Create a new SerialStreamBuf if one does not exist.
+        if (mIOBuffer == nullptr)
+        {
+            mIOBuffer = std::make_unique<SerialStreamBuf>() ;
+            assert(mIOBuffer != nullptr) ;  // NOLINT (cppcoreguidelines-pro-bounds-array-to-pointer-decay)
+            this->rdbuf(mIOBuffer.get()) ;
+        }
+
+        // Open the serial port using the descriptor.
+        mIOBuffer->OpenFileDescriptor(fileDescriptor, exclusive) ;
+    }
+    catch (const std::exception&)
+    {
+        setstate(std::ios_base::failbit) ;
+        throw ;
+    }
+
+    void
     SerialStream::Close()
     {
         // If a SerialStreamBuf is associated with this SerialStream

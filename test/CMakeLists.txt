@@ -3,6 +3,7 @@ ADD_EXECUTABLE(UnitTests
   AvailablePortsUnitTests.cpp
   SerialStreamUnitTests.cpp
   MultiThreadUnitTests.cpp
+  OpenFileDescriptorUnitTests.cpp
   UnitTests.cpp
   )
 

@@ -150,6 +150,25 @@ namespace LibSerial
                   bool exclusive = true) ;
 
         /**
+         * @brief Opens the serial port using a file descriptor that the
+         *        caller has already opened, for example a pseudoterminal
+         *        from posix_openpt() or a descriptor inherited from another
+         *        process. See SerialPort::OpenFileDescriptor(): the
+         *        descriptor must refer to a terminal device, it is
+         *        duplicated so the caller still owns and must close
+         *        fileDescriptor, and Close() restores its original terminal
+         *        settings and file status flags. As with Open(), the port is
+         *        given the default serial port parameters and stream I/O
+         *        uses blocking mode.
+         * @param fileDescriptor An open file descriptor for a terminal
+         *        device.
+         * @param exclusive Set exclusive access for this process to the
+         *        serial port.
+         */
+        void OpenFileDescriptor(int fileDescriptor,
+                                bool exclusive = true) ;
+
+        /**
          * @brief Closes the serial port. All settings of the serial port will be
          *        lost and no more I/O can be performed on the serial port.
          */

@@ -20,6 +20,7 @@ UnitTests_SOURCES = \
 	SerialPortUnitTests.cpp \
 	SerialStreamUnitTests.cpp \
 	MultiThreadUnitTests.cpp \
+	OpenFileDescriptorUnitTests.cpp \
 	UnitTests.cpp \
 	AvailablePortsUnitTests.cpp
 

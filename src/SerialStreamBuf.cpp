@@ -112,6 +112,16 @@ namespace LibSerial
                   bool exclusive) ;
 
         /**
+         * @brief Opens the serial port using a duplicate of a file
+         *        descriptor that the caller has already opened.
+         * @param fileDescriptor An open file descriptor for a terminal
+         *        device.
+         * @param exclusive Set exclusive access for this serial port.
+         */
+        void OpenFileDescriptor(int fileDescriptor,
+                                bool exclusive) ;
+
+        /**
          * @brief Closes the serial port. All settings of the serial port will be
          *        lost and no more I/O can be performed on the serial port.
          */
@@ -420,6 +430,14 @@ namespace LibSerial
     }
 
     void
+    SerialStreamBuf::OpenFileDescriptor(const int fileDescriptor,
+                                        const bool exclusive)
+    {
+        mImpl->OpenFileDescriptor(fileDescriptor,
+                                  exclusive) ;
+    }
+
+    void
     SerialStreamBuf::Close()
     {
         mImpl->Close() ;
@@ -712,6 +730,31 @@ namespace LibSerial
         mSerialPort.Open(fileName, 
                          openMode,
                          exclusive) ;
+
+        // @note - Stream communications need to happen in blocking mode.
+        mSerialPort.SetSerialPortBlockingStatus(true) ;
+    }
+    catch (const AlreadyOpen&)
+    {
+        throw ;
+    }
+    catch (const OpenFailed&)
+    {
+        throw ;
+    }
+    catch (const std::exception& err)
+    {
+        throw OpenFailed(err.what()) ;
+    }
+
+    inline
+    void
+    SerialStreamBuf::Implementation::OpenFileDescriptor(const int fileDescriptor,
+                                                        const bool exclusive)
+    try
+    {
+        mSerialPort.OpenFileDescriptor(fileDescriptor,
+                                       exclusive) ;
 
         // @note - Stream communications need to happen in blocking mode.
         mSerialPort.SetSerialPortBlockingStatus(true) ;

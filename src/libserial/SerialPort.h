@@ -121,6 +121,36 @@ namespace LibSerial
                   bool exclusive = true) ;
 
         /**
+         * @brief Opens the serial port using a file descriptor that the
+         *        caller has already opened, for example a pseudoterminal
+         *        from posix_openpt() or a descriptor inherited from another
+         *        process.
+         *
+         * The descriptor must refer to a terminal device (one that
+         * tcgetattr() accepts); sockets, pipes and regular files are
+         * rejected. The descriptor is duplicated with dup(): the SerialPort
+         * uses and closes only its duplicate, and the caller still owns
+         * fileDescriptor and must close it.
+         *
+         * After this call the port behaves as if it had been opened with
+         * Open(): it is set to non-blocking mode and given the default
+         * serial port parameters, and its input and output buffers are
+         * flushed. The duplicate shares the open file description with
+         * fileDescriptor, so those changes are visible through
+         * fileDescriptor too. Close() restores the original terminal
+         * settings and file status flags.
+         *
+         * @param fileDescriptor An open file descriptor for a terminal
+         *        device. Its access mode (read, write or both) is kept.
+         * @param exclusive Set exclusive access for the serial port.
+         * @throw AlreadyOpen if the serial port is already open.
+         * @throw OpenFailed if fileDescriptor is not an open descriptor
+         *        for a terminal device, or cannot be duplicated or set up.
+         */
+        void OpenFileDescriptor(int fileDescriptor,
+                                bool exclusive = true) ;
+
+        /**
          * @brief Closes the serial port. All settings of the serial port will be
          *        lost and no more I/O can be performed on the serial port.
          */
