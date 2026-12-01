@@ -21,8 +21,9 @@ AC_PROG_LIBTOOL
 AC_PROG_LN_S
 AC_PROG_MAKE_SET
 
-dnl LibSerial now requires at least C++14 features in the compiler.
-AX_CXX_COMPILE_STDCXX(14, noext, mandatory)
+dnl LibSerial requires at least C++17, as in CMakeLists.txt (GoogleTest 1.17
+dnl and later also require it).
+AX_CXX_COMPILE_STDCXX(17, noext, mandatory)
 
 AC_CHECK_PROG(DOCBOOK2PDF, docbook2pdf, docbook2pdf, no)
 
@@ -56,6 +57,11 @@ AM_CONDITIONAL([TESTS], [test "${enable_tests}" != "no"])
 dnl Values substituted into doxygen.conf.in, which is shared with CMake
 AC_SUBST([PROJECT_VERSION], [$PACKAGE_VERSION])
 AC_SUBST([LIBSERIAL_DOXYGEN_OUTPUT_DIRECTORY], [docs/doxygen])
+
+dnl test/AvailablePortsUnitTests.cpp intercepts open() and ioctl() with the
+dnl GNU linker's --wrap option, which test/Makefile.am only enables on Linux.
+AS_CASE([$host_os], [linux*], [is_linux=yes], [is_linux=no])
+AM_CONDITIONAL([LINUX], [test "${is_linux}" = "yes"])
 
 AC_OUTPUT([Makefile
 doxygen.conf

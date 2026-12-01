@@ -1950,21 +1950,28 @@ namespace LibSerial
                                                        file_name.c_str(),
                                                        O_RDWR | O_NOCTTY | O_NONBLOCK) ; // NOLINT (hicpp-vararg)
 
-                if (file_desc > 0)
+                // Skip device nodes that cannot be opened: missing, busy, or
+                // not accessible to this user. Zero is a valid descriptor.
+                if (file_desc < 0)
                 {
-                    serial_struct serial_port_info {} ;
-                    // NOLINTNEXTLINE (hicpp-vararg)
-                    if (call_with_retry(ioctl,
-                                        file_desc,
-                                        TIOCGSERIAL,
-                                        &serial_port_info) == -1)
-                    {
-                        throw std::runtime_error(std::strerror(errno)) ;
-                    }
+                    continue ;
+                }
 
+                // List only devices that answer TIOCGSERIAL. A device that
+                // does not is skipped rather than aborting the whole scan.
+                // The descriptor is closed before anything else can throw,
+                // so it is never leaked.
+                serial_struct serial_port_info {} ;
+                // NOLINTNEXTLINE (hicpp-vararg)
+                const int ioctl_result = call_with_retry(ioctl,
+                                                         file_desc,
+                                                         TIOCGSERIAL,
+                                                         &serial_port_info) ;
+                close(file_desc) ;
+
+                if (ioctl_result == 0)
+                {
                     serial_port_names.push_back(file_name) ;
-
-                    close(file_desc) ;
                 }
             }
         }

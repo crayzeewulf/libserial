@@ -326,7 +326,10 @@ namespace LibSerial
         int GetNumberOfBytesAvailable() ;
 
         /**
-         * @brief Gets a list of available serial ports.
+         * @brief Gets a list of available serial ports. Each /dev/ttyS*,
+         *        /dev/ttyACM* and /dev/ttyUSB* device that can be opened
+         *        and answers the TIOCGSERIAL query is listed; devices
+         *        that cannot be opened or do not answer are skipped.
          * @return Returns a std::vector of std::strings with the name of
          *         each available serial port.
          *
