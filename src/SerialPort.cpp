@@ -122,6 +122,16 @@ namespace LibSerial
                   bool exclusive) ;
 
         /**
+         * @brief Opens the serial port using a duplicate of a file
+         *        descriptor that the caller has already opened.
+         * @param fileDescriptor An open file descriptor for a terminal
+         *        device.
+         * @param exclusive Set exclusive access for this serial port.
+         */
+        void OpenFileDescriptor(int fileDescriptor,
+                                bool exclusive) ;
+
+        /**
          * @brief Closes the serial port. All settings of the serial port will be
          *        lost and no more I/O can be performed on the serial port.
          */
@@ -227,7 +237,7 @@ namespace LibSerial
          * @brief Sets the minimum number of characters for non-canonical reads.
          * @param vmin the number of minimum characters to be set.
          */
-        void SetVMin(const short vmin) ;
+        void SetVMin(short vmin) ;
 
         /**
          * @brief Gets the VMIN value for the device, which represents the
@@ -240,7 +250,7 @@ namespace LibSerial
          * @brief Sets character buffer timeout for non-canonical reads in deciseconds.
          * @param vtime The timeout value in deciseconds to be set.
          */
-        void SetVTime(const short vtime) ;
+        void SetVTime(short vtime) ;
 
         /**
          * @brief Gets the current timeout value for non-canonical reads in deciseconds.
@@ -252,7 +262,7 @@ namespace LibSerial
          * @brief Sets the serial port DTR line status.
          * @param dtrState The state to set the DTR line
          */
-        void SetDTR(const bool dtrState) ;
+        void SetDTR(bool dtrState) ;
 
         /**
          * @brief Gets the serial port DTR line status.
@@ -264,7 +274,7 @@ namespace LibSerial
          * @brief Sets the serial port RTS line status.
          * @param rtsState The state to set the RTS line
          */
-        void SetRTS(const bool rtsState) ;
+        void SetRTS(bool rtsState) ;
 
         /**
          * @brief Gets the serial port RTS line status.
@@ -401,7 +411,7 @@ namespace LibSerial
          * @param dataCharArray Pointer to the bytes to write.
          * @param size The number of bytes to write.
          */
-        void Write(const char* const dataCharArray, size_t size) ;
+        void Write(const char* dataCharArray, size_t size) ;
 
         /**
          * @brief Writes a single byte to the serial port.
@@ -448,6 +458,22 @@ namespace LibSerial
         bool GetModemControlLine(int modemLine) ;
 
     private:
+
+        /**
+         * @brief Saves the current settings of the newly opened
+         *        mFileDescriptor, sets exclusive access if requested, applies
+         *        the default parameters and flushes the buffers. If any step
+         *        fails the port is closed again and OpenFailed is thrown, so
+         *        a failed open leaves the port closed.
+         * @param exclusive Set exclusive access for this serial port.
+         */
+        void InitializeOpenedPort(bool exclusive) ;
+
+        /**
+         * @brief Closes the port after InitializeOpenedPort() failed,
+         *        ignoring any further errors.
+         */
+        void CloseAfterFailedOpen() noexcept ;
 
         /**
          * @brief Gets the bit rate for the serial port given the current baud rate setting.
@@ -503,6 +529,14 @@ namespace LibSerial
          * is closed.
          */
         termios mOldPortSettings {} ;
+
+        /**
+         * File status flags (see fcntl(F_GETFL)) of a descriptor passed to
+         * OpenFileDescriptor(), restored when the serial port is closed
+         * because the duplicate shares them with the caller's descriptor.
+         * -1 when the port was opened with Open().
+         */
+        int mOldFileStatusFlags = -1 ;
     } ;
 
     SerialPort::SerialPort()
@@ -535,7 +569,7 @@ namespace LibSerial
                            const FlowControl&   flowControlType,
                            const Parity&        parityType,
                            const StopBits&      stopBits,
-                           bool                 exclusive)
+                           const bool           exclusive)
         : mImpl(new Implementation(fileName,
                                    baudRate,
                                    characterSize,
@@ -572,11 +606,19 @@ namespace LibSerial
     void
     SerialPort::Open(const std::string& fileName,
                      const std::ios_base::openmode& openMode,
-                     bool exclusive)
+                     const bool exclusive)
     {
         mImpl->Open(fileName,
                     openMode,
                     exclusive) ;
+    }
+
+    void
+    SerialPort::OpenFileDescriptor(const int fileDescriptor,
+                                   const bool exclusive)
+    {
+        mImpl->OpenFileDescriptor(fileDescriptor,
+                                  exclusive) ;
     }
 
     void
@@ -836,7 +878,7 @@ namespace LibSerial
     }
 
     void
-    SerialPort::Write(const char* const dataCharArray, size_t size)
+    SerialPort::Write(const char* const dataCharArray, const size_t size)
     {
         mImpl->Write(dataCharArray, size) ;
     }
@@ -887,7 +929,7 @@ namespace LibSerial
                                                const FlowControl&   flowControlType,
                                                const Parity&        parityType,
                                                const StopBits&      stopBits,
-                                               bool                 exclusive)
+                                               const bool           exclusive)
     {
         this->Open(fileName, std::ios_base::in | std::ios_base::out, exclusive) ;
         this->SetBaudRate(baudRate) ;
@@ -922,7 +964,7 @@ namespace LibSerial
     void
     SerialPort::Implementation::Open(const std::string& fileName,
                                      const std::ios_base::openmode& openMode,
-                                     bool exclusive)
+                                     const bool exclusive)
     {
         // Throw an exception if the port is already open.
         if (this->IsOpen())
@@ -959,25 +1001,117 @@ namespace LibSerial
 
         if (this->mFileDescriptor < 0)
         {
+            mFileDescriptor = -1 ;
             throw OpenFailed(std::strerror(errno)) ;
         }
 
-        // Set the serial port to exclusive access to this process.
-        // NOLINTNEXTLINE (cppcoreguidelines-pro-type-vararg)
-        mExclusiveAccess = exclusive;
-        if (mExclusiveAccess && call_with_retry(ioctl,
-                                         this->mFileDescriptor,
-                                         TIOCEXCL) == -1)
+        this->InitializeOpenedPort(exclusive) ;
+    }
+
+    inline
+    void
+    SerialPort::Implementation::OpenFileDescriptor(const int fileDescriptor,
+                                                   const bool exclusive)
+    {
+        // Throw an exception if the port is already open.
+        if (this->IsOpen())
         {
-            throw std::runtime_error(std::strerror(errno)) ;
+            throw AlreadyOpen(ERR_MSG_PORT_ALREADY_OPEN) ;
         }
 
+        // Check the caller's descriptor before changing anything: it must
+        // be open and refer to a terminal device.
+        if (fileDescriptor < 0)
+        {
+            throw OpenFailed(std::strerror(EBADF)) ;
+        }
+
+        // NOLINTNEXTLINE (cppcoreguidelines-pro-type-vararg)
+        const int status_flags = fcntl(fileDescriptor, F_GETFL) ;
+        if (status_flags == -1)
+        {
+            throw OpenFailed(std::strerror(errno)) ;
+        }
+
+        termios port_settings {} ;
+        if (tcgetattr(fileDescriptor, &port_settings) < 0)
+        {
+            std::string err_msg {"File descriptor is not a terminal device: "} ;
+            err_msg += std::strerror(errno) ;
+            throw OpenFailed(err_msg) ;
+        }
+
+        // Use a duplicate so that the caller keeps ownership of
+        // fileDescriptor and closing one does not invalidate the other.
+        // The duplicate is close-on-exec so that a child process never
+        // inherits it and keeps the terminal open after Close().
+        // NOLINTNEXTLINE (cppcoreguidelines-pro-type-vararg)
+        const int duplicate = fcntl(fileDescriptor, F_DUPFD_CLOEXEC, 0) ;
+        if (duplicate == -1)
+        {
+            throw OpenFailed(std::strerror(errno)) ;
+        }
+
+        mFileDescriptor = duplicate ;
+        mOldFileStatusFlags = status_flags ;
+
+        // Like Open(), work with the descriptor in non-blocking mode.
+        // NOLINTNEXTLINE (cppcoreguidelines-pro-type-vararg, hicpp-signed-bitwise)
+        if (fcntl(mFileDescriptor, F_SETFL, status_flags | O_NONBLOCK) == -1)
+        {
+            const std::string err_msg = std::strerror(errno) ;
+            call_with_retry(close, mFileDescriptor) ;
+            mFileDescriptor = -1 ;
+            mOldFileStatusFlags = -1 ;
+            throw OpenFailed(err_msg) ;
+        }
+
+        this->InitializeOpenedPort(exclusive) ;
+    }
+
+    inline
+    void
+    SerialPort::Implementation::InitializeOpenedPort(const bool exclusive)
+    try
+    {
         // Save the current settings of the serial port so they can be
-        // restored when the serial port is closed.
+        // restored when the serial port is closed. This is done first so
+        // that Close() always has valid settings to restore.
         if (tcgetattr(this->mFileDescriptor,
                       &mOldPortSettings) < 0)
         {
             throw OpenFailed(std::strerror(errno)) ;
+        }
+
+        // Set the serial port to exclusive access to this process. If the
+        // terminal is already in exclusive mode, for example because the
+        // caller of OpenFileDescriptor() set it, Close() must leave it so:
+        // only release exclusive access that was taken here.
+        mExclusiveAccess = false ;
+        if (exclusive)
+        {
+            int already_exclusive = 0 ;
+#ifdef TIOCGEXCL
+            // NOLINTNEXTLINE (cppcoreguidelines-pro-type-vararg)
+            if (call_with_retry(ioctl,
+                                this->mFileDescriptor,
+                                TIOCGEXCL,
+                                &already_exclusive) == -1)
+            {
+                already_exclusive = 0 ;
+            }
+#endif
+            if (already_exclusive == 0)
+            {
+                // NOLINTNEXTLINE (cppcoreguidelines-pro-type-vararg)
+                if (call_with_retry(ioctl,
+                                    this->mFileDescriptor,
+                                    TIOCEXCL) == -1)
+                {
+                    throw OpenFailed(std::strerror(errno)) ;
+                }
+                mExclusiveAccess = true ;
+            }
         }
 
         // Set up the default configuration for the serial port.
@@ -985,6 +1119,35 @@ namespace LibSerial
 
         // Flush the input and output buffers associated with the port.
         this->FlushIOBuffers() ;
+    }
+    catch (const OpenFailed&)
+    {
+        this->CloseAfterFailedOpen() ;
+        throw ;
+    }
+    catch (const std::exception& error)
+    {
+        // Report every setup failure as the documented OpenFailed.
+        this->CloseAfterFailedOpen() ;
+        throw OpenFailed(error.what()) ;
+    }
+
+    inline
+    void
+    SerialPort::Implementation::CloseAfterFailedOpen() noexcept
+    {
+        // Leave the port closed rather than half open, so the caller can
+        // try again. Errors while closing are less useful than the one
+        // being reported, so they are ignored.
+        try
+        {
+            this->Close() ;
+        }
+        catch (...)
+        {
+            mFileDescriptor = -1 ;
+            mOldFileStatusFlags = -1 ;
+        }
     }
 
     inline
@@ -1024,6 +1187,19 @@ namespace LibSerial
                 err_msg += ", ";
                 err_msg += std::strerror(errno);
             }
+        }
+
+        // A port opened with OpenFileDescriptor() shares its file status
+        // flags (O_NONBLOCK) with the caller's descriptor, so put them back.
+        if (mOldFileStatusFlags != -1)
+        {
+            // NOLINTNEXTLINE (cppcoreguidelines-pro-type-vararg)
+            if (fcntl(this->mFileDescriptor, F_SETFL, mOldFileStatusFlags) == -1)
+            {
+                err_msg += ", " ;
+                err_msg += std::strerror(errno) ;
+            }
+            mOldFileStatusFlags = -1 ;
         }
 
         // Otherwise, close the serial port and set the file descriptor

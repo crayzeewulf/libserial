@@ -74,25 +74,25 @@ public:
     GetStopBits();
 
     void
-    SetVMin(const short vmin);
+    SetVMin(short vmin);
 
     short
     GetVMin();
 
     void
-    SetVTime(const short vtime);
+    SetVTime(short vtime);
 
     short
     GetVTime();
 
     void
-    SetDTR(const bool dtrState = true);
+    SetDTR(bool dtrState = true);
     
     bool
     GetDTR();
     
     void
-    SetRTS(const bool rtsState = true);
+    SetRTS(bool rtsState = true);
 
     bool
     GetRTS();

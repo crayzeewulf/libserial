@@ -65,7 +65,7 @@ namespace LibSerial
                                const FlowControl&   flowControlType,
                                const Parity&        parityType,
                                const StopBits&      stopBits,
-                               bool                 exclusive) :
+                               const bool           exclusive) :
         std::iostream(nullptr)
     {
         this->Open(fileName, std::ios_base::in | std::ios_base::out, exclusive) ;  // NOLINT (fuchsia-default-arguments)
@@ -109,7 +109,7 @@ namespace LibSerial
     void
     SerialStream::Open(const std::string& fileName,
                        const std::ios_base::openmode& openMode,
-                       bool exclusive)
+                       const bool exclusive)
     try
     {
         // Create a new SerialStreamBuf if one does not exist. 
@@ -122,6 +122,36 @@ namespace LibSerial
 
         // Open the serial port. 
         mIOBuffer->Open(fileName, openMode, exclusive) ;
+
+        // Clear any failbit left by an earlier failed attempt, so the
+        // stream is usable again.
+        this->clear() ;
+    }
+    catch (const std::exception&)
+    {
+        setstate(std::ios_base::failbit) ;
+        throw ;
+    }
+
+    void
+    SerialStream::OpenFileDescriptor(const int fileDescriptor,
+                                     const bool exclusive)
+    try
+    {
+        // Create a new SerialStreamBuf if one does not exist.
+        if (mIOBuffer == nullptr)
+        {
+            mIOBuffer = std::make_unique<SerialStreamBuf>() ;
+            assert(mIOBuffer != nullptr) ;  // NOLINT (cppcoreguidelines-pro-bounds-array-to-pointer-decay)
+            this->rdbuf(mIOBuffer.get()) ;
+        }
+
+        // Open the serial port using the descriptor.
+        mIOBuffer->OpenFileDescriptor(fileDescriptor, exclusive) ;
+
+        // Clear any failbit left by an earlier failed attempt, so the
+        // stream is usable again.
+        this->clear() ;
     }
     catch (const std::exception&)
     {

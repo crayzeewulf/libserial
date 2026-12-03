@@ -155,6 +155,25 @@ namespace LibSerial
                   bool exclusive) ;
 
         /**
+         * @brief Opens the serial port using a file descriptor that the
+         *        caller has already opened, for example a pseudoterminal
+         *        from posix_openpt() or a descriptor inherited from another
+         *        process. See SerialPort::OpenFileDescriptor(): the
+         *        descriptor must refer to a terminal device, it is
+         *        duplicated so the caller still owns and must close
+         *        fileDescriptor, and Close() restores its original terminal
+         *        settings and file status flags. As with Open(), the port is
+         *        given the default serial port parameters and stream I/O
+         *        uses blocking mode.
+         * @param fileDescriptor An open file descriptor for a terminal
+         *        device.
+         * @param exclusive Set exclusive access for this process to the
+         *        serial port.
+         */
+        void OpenFileDescriptor(int fileDescriptor,
+                                bool exclusive = true) ;
+
+        /**
          * @brief Closes the serial port. All settings of the serial port will be
          *        lost and no more I/O can be performed on the serial port.
          */
@@ -262,7 +281,7 @@ namespace LibSerial
          * @note See VMIN in man termios(3).
          * @param vmin the number of minimum characters to be set.
          */
-        void SetVMin(const short vmin) ;
+        void SetVMin(short vmin) ;
 
         /**
          * @brief Gets the VMIN value for the device, which represents the
@@ -277,7 +296,7 @@ namespace LibSerial
          * @param vtime The timeout value in deciseconds to be set.
          * @return Returns the character buffer timeout for non-canonical reads in deciseconds.
          */
-        void SetVTime(const short vtime) ;
+        void SetVTime(short vtime) ;
 
         /** 
          * @brief Gets the current timeout value for non-canonical reads in deciseconds.
@@ -290,7 +309,7 @@ namespace LibSerial
          * @param dtrState The line voltage state to be set,
          *        (true = high, false = low).
          */
-        void SetDTR(const bool dtrState = true) ;
+        void SetDTR(bool dtrState = true) ;
 
         /**
          * @brief Gets the status of the DTR line.
@@ -303,7 +322,7 @@ namespace LibSerial
          * @param rtsState The line voltage state to be set,
          *        (true = high, false = low).
          */
-        void SetRTS(const bool rtsState = true) ;
+        void SetRTS(bool rtsState = true) ;
 
         /**
          * @brief Get the status of the RTS line.
@@ -402,7 +421,7 @@ namespace LibSerial
          * @param character The character to be written to the serial port.
          * @return Returns the character. 
          */
-        virtual int_type overflow(const int_type character) override ;
+        virtual int_type overflow(int_type character) override ;
 
         /**
          * @brief Reads and returns the next character from the associated
@@ -430,7 +449,7 @@ namespace LibSerial
          * @param character The character to putback.
          * @return Returns The character iff successful, otherwise eof to signal an error.
          */
-        virtual int_type pbackfail(const int_type character) override ;
+        virtual int_type pbackfail(int_type character) override ;
 
         /**
          * @brief Checks whether input is available on the port.

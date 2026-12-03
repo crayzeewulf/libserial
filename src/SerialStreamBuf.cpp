@@ -112,6 +112,16 @@ namespace LibSerial
                   bool exclusive) ;
 
         /**
+         * @brief Opens the serial port using a duplicate of a file
+         *        descriptor that the caller has already opened.
+         * @param fileDescriptor An open file descriptor for a terminal
+         *        device.
+         * @param exclusive Set exclusive access for this serial port.
+         */
+        void OpenFileDescriptor(int fileDescriptor,
+                                bool exclusive) ;
+
+        /**
          * @brief Closes the serial port. All settings of the serial port will be
          *        lost and no more I/O can be performed on the serial port.
          */
@@ -217,7 +227,7 @@ namespace LibSerial
          * @brief Sets the minimum number of characters for non-canonical reads.
          * @param vmin the number of minimum characters to be set.
          */
-        void SetVMin(const short vmin) ;
+        void SetVMin(short vmin) ;
 
         /**
          * @brief Gets the VMIN value for the device, which represents the
@@ -230,7 +240,7 @@ namespace LibSerial
          * @brief Sets character buffer timeout for non-canonical reads in deciseconds.
          * @param vtime The timeout value in deciseconds to be set.
          */
-        void SetVTime(const short vtime) ;
+        void SetVTime(short vtime) ;
 
         /**
          * @brief Gets the current timeout value for non-canonical reads in deciseconds.
@@ -242,7 +252,7 @@ namespace LibSerial
          * @brief Sets the serial port DTR line status.
          * @param dtrState The state to set the DTR line
          */
-        void SetDTR(const bool dtrState) ;
+        void SetDTR(bool dtrState) ;
 
         /**
          * @brief Gets the serial port DTR line status.
@@ -254,7 +264,7 @@ namespace LibSerial
          * @brief Sets the serial port RTS line status.
          * @param rtsState The state to set the RTS line
          */
-        void SetRTS(const bool rtsState) ;
+        void SetRTS(bool rtsState) ;
 
         /**
          * @brief Gets the serial port RTS line status.
@@ -413,7 +423,7 @@ namespace LibSerial
                                      const FlowControl&   flowControlType,
                                      const Parity&        parityType,
                                      const StopBits&      stopBits,
-                                     bool                 exclusive)
+                                     const bool           exclusive)
         : mImpl(new Implementation(fileName,
                                    baudRate,
                                    characterSize,
@@ -438,11 +448,19 @@ namespace LibSerial
     void
     SerialStreamBuf::Open(const std::string& fileName,
                           const std::ios_base::openmode& openMode,
-                          bool exclusive)
+                          const bool exclusive)
     {
         mImpl->Open(fileName,
                     openMode,
                     exclusive) ;
+    }
+
+    void
+    SerialStreamBuf::OpenFileDescriptor(const int fileDescriptor,
+                                        const bool exclusive)
+    {
+        mImpl->OpenFileDescriptor(fileDescriptor,
+                                  exclusive) ;
     }
 
     void
@@ -634,19 +652,19 @@ namespace LibSerial
 #endif
 
     std::streambuf*
-    SerialStreamBuf::setbuf(char_type* character, std::streamsize numberOfBytes)
+    SerialStreamBuf::setbuf(char_type* const character, const std::streamsize numberOfBytes)
     {
         return std::streambuf::setbuf(character, numberOfBytes) ;
     }
 
     std::streamsize
-    SerialStreamBuf::xsputn(const char_type* character, std::streamsize numberOfBytes)
+    SerialStreamBuf::xsputn(const char_type* const character, const std::streamsize numberOfBytes)
     {
         return mImpl->xsputn(character, numberOfBytes) ;
     }
 
     std::streamsize
-    SerialStreamBuf::xsgetn(char_type* character, std::streamsize numberOfBytes)
+    SerialStreamBuf::xsgetn(char_type* const character, const std::streamsize numberOfBytes)
     {
         return mImpl->xsgetn(character, numberOfBytes) ;
     }
@@ -691,7 +709,7 @@ namespace LibSerial
                                                     const FlowControl&   flowControlType,
                                                     const Parity&        parityType,
                                                     const StopBits&      stopBits,
-                                                    bool                 exclusive)
+                                                    const bool           exclusive)
     try : mSerialPort(fileName,
                       baudRate, 
                       characterSize,
@@ -732,12 +750,37 @@ namespace LibSerial
     void
     SerialStreamBuf::Implementation::Open(const std::string& fileName,
                                           const std::ios_base::openmode& openMode,
-                                          bool exclusive)
+                                          const bool exclusive)
     try
     {
         mSerialPort.Open(fileName, 
                          openMode,
                          exclusive) ;
+
+        // @note - Stream communications need to happen in blocking mode.
+        mSerialPort.SetSerialPortBlockingStatus(true) ;
+    }
+    catch (const AlreadyOpen&)
+    {
+        throw ;
+    }
+    catch (const OpenFailed&)
+    {
+        throw ;
+    }
+    catch (const std::exception& err)
+    {
+        throw OpenFailed(err.what()) ;
+    }
+
+    inline
+    void
+    SerialStreamBuf::Implementation::OpenFileDescriptor(const int fileDescriptor,
+                                                        const bool exclusive)
+    try
+    {
+        mSerialPort.OpenFileDescriptor(fileDescriptor,
+                                       exclusive) ;
 
         // @note - Stream communications need to happen in blocking mode.
         mSerialPort.SetSerialPortBlockingStatus(true) ;
@@ -976,8 +1019,8 @@ namespace LibSerial
 
     inline
     std::streamsize
-    SerialStreamBuf::Implementation::xsputn(const char_type* character,
-                                            std::streamsize numberOfBytes)
+    SerialStreamBuf::Implementation::xsputn(const char_type* const character,
+                                            const std::streamsize numberOfBytes)
     {
         // Throw an exception if the serial port is not open.
         if (!this->IsOpen())
@@ -1010,8 +1053,8 @@ namespace LibSerial
 
     inline
     std::streamsize
-    SerialStreamBuf::Implementation::xsgetn(char_type* character,
-                                            std::streamsize numberOfBytes)
+    SerialStreamBuf::Implementation::xsgetn(char_type* const character,
+                                            const std::streamsize numberOfBytes)
     {
         // Throw an exception if the serial port is not open.
         if (!this->IsOpen())
