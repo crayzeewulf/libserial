@@ -463,11 +463,17 @@ namespace LibSerial
          * @brief Saves the current settings of the newly opened
          *        mFileDescriptor, sets exclusive access if requested, applies
          *        the default parameters and flushes the buffers. If any step
-         *        fails the port is closed again before the exception
-         *        propagates, so a failed open leaves the port closed.
+         *        fails the port is closed again and OpenFailed is thrown, so
+         *        a failed open leaves the port closed.
          * @param exclusive Set exclusive access for this serial port.
          */
         void InitializeOpenedPort(bool exclusive) ;
+
+        /**
+         * @brief Closes the port after InitializeOpenedPort() failed,
+         *        ignoring any further errors.
+         */
+        void CloseAfterFailedOpen() noexcept ;
 
         /**
          * @brief Gets the bit rate for the serial port given the current baud rate setting.
@@ -1011,7 +1017,10 @@ namespace LibSerial
 
         // Use a duplicate so that the caller keeps ownership of
         // fileDescriptor and closing one does not invalidate the other.
-        const int duplicate = dup(fileDescriptor) ;
+        // The duplicate is close-on-exec so that a child process never
+        // inherits it and keeps the terminal open after Close().
+        // NOLINTNEXTLINE (cppcoreguidelines-pro-type-vararg)
+        const int duplicate = fcntl(fileDescriptor, F_DUPFD_CLOEXEC, 0) ;
         if (duplicate == -1)
         {
             throw OpenFailed(std::strerror(errno)) ;
@@ -1048,14 +1057,35 @@ namespace LibSerial
             throw OpenFailed(std::strerror(errno)) ;
         }
 
-        // Set the serial port to exclusive access to this process.
-        mExclusiveAccess = exclusive;
-        // NOLINTNEXTLINE (cppcoreguidelines-pro-type-vararg)
-        if (mExclusiveAccess && call_with_retry(ioctl,
-                                         this->mFileDescriptor,
-                                         TIOCEXCL) == -1)
+        // Set the serial port to exclusive access to this process. If the
+        // terminal is already in exclusive mode, for example because the
+        // caller of OpenFileDescriptor() set it, Close() must leave it so:
+        // only release exclusive access that was taken here.
+        mExclusiveAccess = false ;
+        if (exclusive)
         {
-            throw OpenFailed(std::strerror(errno)) ;
+            int already_exclusive = 0 ;
+#ifdef TIOCGEXCL
+            // NOLINTNEXTLINE (cppcoreguidelines-pro-type-vararg)
+            if (call_with_retry(ioctl,
+                                this->mFileDescriptor,
+                                TIOCGEXCL,
+                                &already_exclusive) == -1)
+            {
+                already_exclusive = 0 ;
+            }
+#endif
+            if (already_exclusive == 0)
+            {
+                // NOLINTNEXTLINE (cppcoreguidelines-pro-type-vararg)
+                if (call_with_retry(ioctl,
+                                    this->mFileDescriptor,
+                                    TIOCEXCL) == -1)
+                {
+                    throw OpenFailed(std::strerror(errno)) ;
+                }
+                mExclusiveAccess = true ;
+            }
         }
 
         // Set up the default configuration for the serial port.
@@ -1064,7 +1094,21 @@ namespace LibSerial
         // Flush the input and output buffers associated with the port.
         this->FlushIOBuffers() ;
     }
-    catch (...)
+    catch (const OpenFailed&)
+    {
+        this->CloseAfterFailedOpen() ;
+        throw ;
+    }
+    catch (const std::exception& error)
+    {
+        // Report every setup failure as the documented OpenFailed.
+        this->CloseAfterFailedOpen() ;
+        throw OpenFailed(error.what()) ;
+    }
+
+    inline
+    void
+    SerialPort::Implementation::CloseAfterFailedOpen() noexcept
     {
         // Leave the port closed rather than half open, so the caller can
         // try again. Errors while closing are less useful than the one
@@ -1078,7 +1122,6 @@ namespace LibSerial
             mFileDescriptor = -1 ;
             mOldFileStatusFlags = -1 ;
         }
-        throw ;
     }
 
     inline

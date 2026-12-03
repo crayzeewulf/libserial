@@ -52,6 +52,7 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <string>
+#include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <termios.h>
 #include <unistd.h>
@@ -425,4 +426,63 @@ TEST_F(OpenFileDescriptorTests, testSerialStreamRejectsNonTerminal)
 
     EXPECT_EQ(close(sockets[0]), 0) ;
     EXPECT_EQ(close(sockets[1]), 0) ;
+}
+
+TEST_F(OpenFileDescriptorTests, testDuplicateIsCloseOnExec)
+{
+    SerialPort serial_port ;
+    ASSERT_NO_THROW(serial_port.OpenFileDescriptor(mSlave)) ;
+
+    // NOLINTNEXTLINE (cppcoreguidelines-pro-type-vararg)
+    const int fd_flags = fcntl(serial_port.GetFileDescriptor(), F_GETFD) ;
+    ASSERT_NE(fd_flags, -1) ;
+    // NOLINTNEXTLINE (hicpp-signed-bitwise)
+    EXPECT_NE(fd_flags & FD_CLOEXEC, 0) ;
+}
+
+#ifdef TIOCGEXCL
+TEST_F(OpenFileDescriptorTests, testCallerExclusiveAccessIsKept)
+{
+    // NOLINTNEXTLINE (cppcoreguidelines-pro-type-vararg)
+    ASSERT_EQ(ioctl(mSlave, TIOCEXCL), 0) ;
+
+    {
+        SerialPort serial_port ;
+        ASSERT_NO_THROW(serial_port.OpenFileDescriptor(mSlave, true)) ;
+        serial_port.Close() ;
+    }
+
+    // Closing the port must not release the caller's exclusive access.
+    int exclusive = 0 ;
+    // NOLINTNEXTLINE (cppcoreguidelines-pro-type-vararg)
+    ASSERT_EQ(ioctl(mSlave, TIOCGEXCL, &exclusive), 0) ;
+    EXPECT_NE(exclusive, 0) ;
+
+    // NOLINTNEXTLINE (cppcoreguidelines-pro-type-vararg)
+    EXPECT_EQ(ioctl(mSlave, TIOCNXCL), 0) ;
+}
+#endif
+
+TEST_F(OpenFileDescriptorTests, testSerialStreamRetryAfterFailure)
+{
+    int sockets[2] {-1, -1} ;
+    ASSERT_EQ(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets), 0) ;
+
+    {
+        SerialStream serial_stream ;
+        EXPECT_THROW(serial_stream.OpenFileDescriptor(sockets[0]), OpenFailed) ;
+        EXPECT_TRUE(serial_stream.fail()) ;
+
+        // A later successful open leaves the stream usable.
+        ASSERT_NO_THROW(serial_stream.OpenFileDescriptor(mSlave)) ;
+        EXPECT_TRUE(serial_stream.IsOpen()) ;
+        EXPECT_TRUE(serial_stream.good()) ;
+
+        serial_stream << "xyz" << std::flush ;
+        EXPECT_EQ(ReadFromMaster(3), "xyz") ;
+    }
+
+    EXPECT_EQ(close(sockets[0]), 0) ;
+    EXPECT_EQ(close(sockets[1]), 0) ;
+    ExpectCallerDescriptorRestored() ;
 }

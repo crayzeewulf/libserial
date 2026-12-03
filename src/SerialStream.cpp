@@ -96,6 +96,10 @@ namespace LibSerial
 
         // Open the serial port. 
         mIOBuffer->Open(fileName, openMode, exclusive) ;
+
+        // Clear any failbit left by an earlier failed attempt, so the
+        // stream is usable again.
+        this->clear() ;
     }
     catch (const std::exception&)
     {
@@ -118,6 +122,10 @@ namespace LibSerial
 
         // Open the serial port using the descriptor.
         mIOBuffer->OpenFileDescriptor(fileDescriptor, exclusive) ;
+
+        // Clear any failbit left by an earlier failed attempt, so the
+        // stream is usable again.
+        this->clear() ;
     }
     catch (const std::exception&)
     {
