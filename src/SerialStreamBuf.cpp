@@ -389,6 +389,24 @@ namespace LibSerial
         setbuf(nullptr, 0) ;
     }
 
+    // 1.0.0 ABI: kept so programs built against libserial.so.1 still load.
+    SerialStreamBuf::SerialStreamBuf(const std::string&   fileName,
+                                     const BaudRate&      baudRate,
+                                     const CharacterSize& characterSize,
+                                     const FlowControl&   flowControlType,
+                                     const Parity&        parityType,
+                                     const StopBits&      stopBits)
+        : SerialStreamBuf(fileName,
+                          baudRate,
+                          characterSize,
+                          flowControlType,
+                          parityType,
+                          stopBits,
+                          true)
+    {
+        /* Empty */
+    }
+
     SerialStreamBuf::SerialStreamBuf(const std::string&   fileName,
                                      const BaudRate&      baudRate,
                                      const CharacterSize& characterSize,
@@ -408,6 +426,14 @@ namespace LibSerial
     }
 
     SerialStreamBuf::~SerialStreamBuf() = default ;
+
+    // 1.0.0 ABI: kept so programs built against libserial.so.1 still load.
+    void
+    SerialStreamBuf::Open(const std::string& fileName,
+                          const std::ios_base::openmode& openMode)
+    {
+        this->Open(fileName, openMode, true) ;
+    }
 
     void
     SerialStreamBuf::Open(const std::string& fileName,

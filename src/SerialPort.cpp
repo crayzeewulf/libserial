@@ -511,6 +511,24 @@ namespace LibSerial
         /* Empty */
     }
 
+    // 1.0.0 ABI: kept so programs built against libserial.so.1 still load.
+    SerialPort::SerialPort(const std::string&   fileName,
+                           const BaudRate&      baudRate,
+                           const CharacterSize& characterSize,
+                           const FlowControl&   flowControlType,
+                           const Parity&        parityType,
+                           const StopBits&      stopBits)
+        : SerialPort(fileName,
+                     baudRate,
+                     characterSize,
+                     flowControlType,
+                     parityType,
+                     stopBits,
+                     true)
+    {
+        /* Empty */
+    }
+
     SerialPort::SerialPort(const std::string&   fileName,
                            const BaudRate&      baudRate,
                            const CharacterSize& characterSize,
@@ -542,6 +560,14 @@ namespace LibSerial
     }
 
     SerialPort::~SerialPort() noexcept = default ;
+
+    // 1.0.0 ABI: kept so programs built against libserial.so.1 still load.
+    void
+    SerialPort::Open(const std::string& fileName,
+                     const std::ios_base::openmode& openMode)
+    {
+        this->Open(fileName, openMode, true) ;
+    }
 
     void
     SerialPort::Open(const std::string& fileName,

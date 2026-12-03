@@ -41,6 +41,24 @@ namespace LibSerial
         this->flush() ;
     }
 
+    // 1.0.0 ABI: kept so programs built against libserial.so.1 still load.
+    SerialStream::SerialStream(const std::string&   fileName,
+                               const BaudRate&      baudRate,
+                               const CharacterSize& characterSize,
+                               const FlowControl&   flowControlType,
+                               const Parity&        parityType,
+                               const StopBits&      stopBits)
+        : SerialStream(fileName,
+                       baudRate,
+                       characterSize,
+                       flowControlType,
+                       parityType,
+                       stopBits,
+                       true)
+    {
+        /* Empty */
+    }
+
     SerialStream::SerialStream(const std::string&   fileName,
                                const BaudRate&      baudRate,
                                const CharacterSize& characterSize,
@@ -78,6 +96,14 @@ namespace LibSerial
         // :TODO: Once we add logging to LibSerial, we should issue a warning
         // if we reach here.
         //
+    }
+
+    // 1.0.0 ABI: kept so programs built against libserial.so.1 still load.
+    void
+    SerialStream::Open(const std::string& fileName,
+                       const std::ios_base::openmode& openMode)
+    {
+        this->Open(fileName, openMode, true) ;
     }
 
     void
