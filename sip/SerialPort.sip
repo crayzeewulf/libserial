@@ -23,9 +23,10 @@ class SerialPort
 public:
     SerialPort();
 
-    // C++ has two constructors here only to keep the 1.0.0 ABI. Python has
-    // no ABI to keep, so a single one with every argument defaulted lets
-    // callers pass exclusive=False without spelling out the other settings.
+    // C++ keeps a second constructor, the 1.0.0 form without "exclusive",
+    // for source compatibility. Python has no such constraint, so a single
+    // one with every argument defaulted lets callers pass exclusive=False
+    // without spelling out the other settings.
     SerialPort(const std::string&     fileName,
                const BaudRate&        baudRate        = BaudRate::BAUD_DEFAULT,
                const CharacterSize&   characterSize   = CharacterSize::CHAR_SIZE_DEFAULT,

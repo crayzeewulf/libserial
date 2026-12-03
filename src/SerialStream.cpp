@@ -41,7 +41,7 @@ namespace LibSerial
         this->flush() ;
     }
 
-    // 1.0.0 ABI: kept so programs built against libserial.so.1 still load.
+    // The 1.0.0 form, without "exclusive": kept for source compatibility.
     SerialStream::SerialStream(const std::string&   fileName,
                                const BaudRate&      baudRate,
                                const CharacterSize& characterSize,
@@ -98,7 +98,7 @@ namespace LibSerial
         //
     }
 
-    // 1.0.0 ABI: kept so programs built against libserial.so.1 still load.
+    // The 1.0.0 form, without "exclusive": kept for source compatibility.
     void
     SerialStream::Open(const std::string& fileName,
                        const std::ios_base::openmode& openMode)
