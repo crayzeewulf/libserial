@@ -5,4 +5,4 @@ Links
    <https://github.com/crayzeewulf/libserial/releases>`_
 
    `Documentation
-   <http://libserial.readthedocs.io/en/latest/index.html>`_
+   <https://crayzeewulf.github.io/libserial/>`_
