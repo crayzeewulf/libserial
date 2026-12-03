@@ -33,10 +33,12 @@
 
 #include "libserial/SerialPort.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
 #include <fcntl.h>
+#include <poll.h>
 #include <sstream>
 #include <stdexcept>
 #include <sys/ioctl.h>
@@ -338,6 +340,17 @@ namespace LibSerial
         void Read(std::string& dataString,
                   size_t       numberOfBytes = 0,
                   size_t       msTimeout = 0) ;
+
+        /**
+         * @brief Reads exactly numberOfBytes bytes into a caller-supplied
+         *        buffer. See SerialPort::Read(char* const, size_t, size_t).
+         * @param dataCharArray Buffer of at least numberOfBytes bytes.
+         * @param numberOfBytes The number of bytes to read.
+         * @param msTimeout The timeout period in milliseconds.
+         */
+        void Read(char* const dataCharArray,
+                  size_t      numberOfBytes,
+                  size_t      msTimeout = 0) ;
 
         /**
          * @brief Reads a single byte from the serial port.
@@ -744,6 +757,16 @@ namespace LibSerial
                      const size_t msTimeout)
     {
         mImpl->Read(dataString,
+                    numberOfBytes,
+                    msTimeout) ;
+    }
+
+    void
+    SerialPort::Read(char* const  dataCharArray,
+                     const size_t numberOfBytes,
+                     const size_t msTimeout)
+    {
+        mImpl->Read(dataCharArray,
                     numberOfBytes,
                     msTimeout) ;
     }
@@ -2404,6 +2427,164 @@ namespace LibSerial
 
             // Allow sufficient time for an additional byte to arrive.
             usleep(mByteArrivalTimeDelta) ;
+        }
+    }
+
+    inline
+    void
+    SerialPort::Implementation::Read(char* const  dataCharArray,
+                                     const size_t numberOfBytes,
+                                     const size_t msTimeout)
+    {
+        // Throw an exception if the serial port is not open.
+        if (not this->IsOpen())
+        {
+            throw NotOpen(ERR_MSG_PORT_NOT_OPEN) ;
+        }
+
+        // Nothing needs to be done if no bytes are requested. A fixed-size
+        // buffer cannot grow, so there is no "read until timeout" mode here.
+        if (numberOfBytes == 0)
+        {
+            return ;
+        }
+
+        if (dataCharArray == nullptr)
+        {
+            throw std::invalid_argument(ERR_MSG_NULL_DATA_BUFFER) ;
+        }
+
+        // The access mode is checked up front, because waiting below asks
+        // the driver how many bytes are queued rather than calling read(),
+        // so a write-only port would otherwise just time out.
+        const int file_status_flags = fcntl(this->mFileDescriptor, F_GETFL) ; // NOLINT (hicpp-vararg)
+
+        if (file_status_flags < 0)
+        {
+            throw std::runtime_error(std::strerror(errno)) ;
+        }
+
+        if ((file_status_flags & O_ACCMODE) == O_WRONLY) // NOLINT (hicpp-signed-bitwise)
+        {
+            throw std::runtime_error(std::strerror(EBADF)) ;
+        }
+
+        // How the loop below stays within the timeout regardless of the
+        // port's blocking mode and VMIN/VTIME settings, without changing
+        // them:
+        //
+        // - read() is only ever asked for bytes that FIONREAD reports as
+        //   already queued. The terminal driver caps the VMIN wait at the
+        //   number of bytes requested, so such a read() returns at once in
+        //   both blocking and non-blocking mode, whatever VMIN and VTIME are.
+        //
+        // - Waiting for more input uses poll() for at most
+        //   max_wait_slice_ms or the time remaining, whichever is shorter.
+        //   poll() can apply a VMIN threshold larger than the number of bytes
+        //   still wanted, so FIONREAD is checked again after every slice
+        //   rather than relying on poll() alone to report new data.
+        //
+        // - The deadline, msTimeout milliseconds from entry, is checked
+        //   before every read, including after a partial read.
+        constexpr int max_wait_slice_ms = 10 ;
+        const auto entry_time = std::chrono::steady_clock::now() ;
+
+        // Returns the milliseconds left before the deadline, or throws
+        // ReadTimeout once it has passed. Only called when msTimeout > 0.
+        const auto remaining_ms = [entry_time, msTimeout]() -> size_t
+        {
+            const auto elapsed_ms = static_cast<size_t>(
+                std::chrono::duration_cast<std::chrono::milliseconds>(
+                    std::chrono::steady_clock::now() - entry_time).count()) ;
+
+            if (elapsed_ms >= msTimeout)
+            {
+                throw ReadTimeout(ERR_MSG_READ_TIMEOUT) ;
+            }
+
+            return msTimeout - elapsed_ms ;
+        } ;
+
+        size_t number_of_bytes_read = 0 ;
+
+        while (number_of_bytes_read < numberOfBytes)
+        {
+            size_t wait_ms = max_wait_slice_ms ;
+
+            if (msTimeout > 0)
+            {
+                wait_ms = std::min(wait_ms, remaining_ms()) ;
+            }
+
+            int bytes_queued = 0 ;
+
+            // NOLINTNEXTLINE (hicpp-vararg)
+            if (call_with_retry(ioctl,
+                                this->mFileDescriptor,
+                                FIONREAD,
+                                &bytes_queued) == -1)
+            {
+                throw std::runtime_error(std::strerror(errno)) ;
+            }
+
+            if (bytes_queued > 0)
+            {
+                const size_t bytes_to_read = std::min(static_cast<size_t>(bytes_queued),
+                                                      numberOfBytes - number_of_bytes_read) ;
+
+                const ssize_t read_result = call_with_retry(read,
+                                                            this->mFileDescriptor,
+                                                            dataCharArray + number_of_bytes_read,
+                                                            bytes_to_read) ;
+
+                // EINTR is retried by call_with_retry(). EAGAIN (equal to
+                // EWOULDBLOCK on Linux) or 0 can only mean the queued bytes
+                // went elsewhere first, so look again.
+                if (read_result > 0)
+                {
+                    number_of_bytes_read += static_cast<size_t>(read_result) ;
+                }
+                else if ((read_result < 0) and
+                         (errno != EAGAIN))
+                {
+                    throw std::runtime_error(std::strerror(errno)) ;
+                }
+
+                continue ;
+            }
+
+            pollfd poll_fd {this->mFileDescriptor, POLLIN, 0} ;
+            const int poll_result = poll(&poll_fd, 1, static_cast<int>(wait_ms)) ;
+
+            if ((poll_result < 0) and
+                (errno != EINTR))
+            {
+                throw std::runtime_error(std::strerror(errno)) ;
+            }
+
+            if (poll_result > 0)
+            {
+                if ((poll_fd.revents & POLLNVAL) != 0) // NOLINT (hicpp-signed-bitwise)
+                {
+                    throw std::runtime_error(std::strerror(EBADF)) ;
+                }
+
+                // A hang-up or error with nothing queued means no more data
+                // can arrive.
+                if ((poll_fd.revents & (POLLHUP | POLLERR)) != 0) // NOLINT (hicpp-signed-bitwise)
+                {
+                    int bytes_still_queued = 0 ;
+                    // NOLINTNEXTLINE (hicpp-vararg)
+                    if ((call_with_retry(ioctl,
+                                         this->mFileDescriptor,
+                                         FIONREAD,
+                                         &bytes_still_queued) == -1) or
+                        (bytes_still_queued == 0))
+                    {
+                        throw std::runtime_error(std::strerror(EIO)) ;
+                    }
+                }
+            }
         }
     }
 

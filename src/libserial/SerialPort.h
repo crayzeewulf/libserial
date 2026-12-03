@@ -355,6 +355,36 @@ namespace LibSerial
                   size_t       msTimeout = 0) ;
 
         /**
+         * @brief Reads exactly numberOfBytes bytes from the serial port into
+         *        a caller-supplied buffer. The bytes may have any value,
+         *        including embedded NUL (0x00) bytes, and no terminator is
+         *        appended. If msTimeout is zero, the method blocks until all
+         *        requested bytes are received. Otherwise, a ReadTimeout
+         *        exception is thrown if they have not all arrived within
+         *        msTimeout milliseconds of the call, in both non-blocking
+         *        and blocking mode (see SetSerialPortBlockingStatus()), and
+         *        data arriving after that deadline is not read; bytes
+         *        received before the timeout
+         *        are left at the start of the buffer, but their count is not
+         *        reported (use Read(DataBuffer&, ...) if it is needed).
+         *        Unlike the DataBuffer and std::string overloads, a fixed
+         *        buffer cannot grow, so there is no "read until timeout"
+         *        mode: if numberOfBytes is zero the method returns at once.
+         * @param dataCharArray Buffer of at least numberOfBytes bytes to read
+         *        into. May be nullptr only when numberOfBytes is zero.
+         * @param numberOfBytes The number of bytes to read.
+         * @param msTimeout The timeout period in milliseconds.
+         * @throw NotOpen if the serial port is not open.
+         * @throw std::invalid_argument if dataCharArray is nullptr and
+         *        numberOfBytes is nonzero.
+         * @throw ReadTimeout if msTimeout is nonzero and elapses first.
+         * @throw std::runtime_error if the underlying read fails.
+         */
+        void Read(char* const dataCharArray,
+                  size_t      numberOfBytes,
+                  size_t      msTimeout = 0) ;
+
+        /**
          * @brief Reads a single byte from the serial port. If no data is
          *        available within the specified number of milliseconds,
          *        (msTimeout), then this method will throw a ReadTimeout
