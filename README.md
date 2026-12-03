@@ -144,7 +144,7 @@ socat -d -d pty,raw,echo=0,link=/dev/ttyS0 pty,raw,echo=0,link=/dev/ttyS1
 
 ## Documentation
 
-Complete documentation is available [here](http://libserial.readthedocs.io/en/latest/index.html).
+Complete documentation is available [here](https://crayzeewulf.github.io/libserial/).
 
 
 > Let us know that this repository was useful to you by clicking the "star" in 

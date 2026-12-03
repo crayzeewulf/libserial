@@ -1,0 +1,70 @@
+LibSerial 1.1.0 (unreleased)
+============================
+
+The first release since 1.0.0 (December 2018). Numbers in parentheses are
+GitHub pull requests and issues at https://github.com/crayzeewulf/libserial.
+
+Compatibility
+-------------
+* Binary compatible with 1.0.0: the shared library is still libserial.so.1,
+  and programs built against 1.0.0 run without recompiling. Open() and the
+  constructors of SerialPort, SerialStream and SerialStreamBuf keep their
+  1.0.0 forms, and new overloads add a "bool exclusive" parameter (#190,
+  #216).
+* GetSerialPortBlockingStatus() returned the opposite of its documentation.
+  It now returns true when the port is in blocking mode (#212). Code that
+  worked around the inverted value must drop the workaround.
+* Building LibSerial needs a C++17 compiler (1.0.0 needed C++14), because
+  current GoogleTest requires it (#200, #210). Programs using LibSerial's
+  headers are not affected.
+* The Python bindings use Python 3 (#157).
+
+New features
+------------
+* Exclusive access is optional: pass exclusive = false to the new Open()
+  and constructor overloads to let other processes open the port too.
+  Exclusive access is now released when the port is closed (#190).
+* SerialPort::Write(const char*, size_t) writes a raw buffer, and
+  SerialPort::Read(char*, size_t, size_t) reads into one (#187, #203, #207,
+  issue #177).
+* OpenFileDescriptor() opens a port from a terminal descriptor the program
+  already has, such as a pseudoterminal or one inherited from a parent
+  process. It works on a duplicate, so the caller keeps its own descriptor
+  (#214, issue #40).
+* SerialPort is move constructible and move assignable (#165).
+* CMake options to skip the tests, Python bindings and documentation
+  (#133). Building with LIBSERIAL_ENABLE_TESTING=OFF no longer needs Boost
+  (issue #178).
+* When LibSerial is added to another CMake project (add_subdirectory() or
+  FetchContent), its tests, examples, documentation and Python bindings
+  are off by default (#206).
+* pkg-config file and CPack packaging (#163, #164).
+
+Bug fixes
+---------
+* A port whose device was removed can be closed and reopened (#136, issue
+  #135).
+* Errors no longer report errno 0 (#166, issue #161).
+* tcdrain() is retried on EINTR (#195).
+* ReadLine() handles NUL and high-bit line terminators (#202, #205).
+* GetAvailableSerialPorts() no longer leaks a descriptor when TIOCGSERIAL
+  fails, lists a port that opens as descriptor 0 (#210), and skips
+  /dev/ttyS* placeholders with no UART behind them (#211).
+* If setting up a port fails after the device is opened, Open() closes it
+  again instead of leaving it half open (#214).
+* Builds on systems without Linux's baud rates above 230400, such as
+  macOS: those rates are only defined on Linux (#127, #128).
+* Build fixes: size_t as unsigned int (#126), missing <cstdint> (#186),
+  C++11 build error (#141, issue #137), CMake 4 (#200), installed
+  pkg-config paths (#191, #204), and a system GoogleTest can be used
+  (#197).
+
+Build and tooling
+-----------------
+* GoogleTest 1.18.0, downloaded with a SHA256 check (#199, #200, #209).
+* Doxygen documentation is installed (#204), the Sphinx manual language is
+  set to English (#198), and the manual is published to GitHub Pages
+  (#208).
+* Dockerfiles for building LibSerial (#138).
+* Assorted warning, const and exception-type cleanups (#145, #146, #147,
+  #152, #168, #171, #185).

@@ -18,4 +18,7 @@ libserialinclude_HEADERS = \
 	libserial/SerialStream.h \
 	libserial/SerialStreamBuf.h
 
-libserial_la_LDFLAGS = -version-info 1:0:0
+# libtool current:revision:age. 1.1.0 adds interfaces and keeps every one
+# that 1.0.0 exported, so current and age are both bumped: the library stays
+# libserial.so.1, matching SOVERSION in src/CMakeLists.txt.
+libserial_la_LDFLAGS = -version-info 2:0:1

@@ -21,7 +21,7 @@ endif()
 # - https://cmake.org/cmake/help/latest/prop_tgt/SOVERSION.html
 # - https://cmake.org/cmake/help/latest/prop_tgt/VERSION.html
 #
-PROJECT(LibSerial LANGUAGES C CXX VERSION 1.0.0)
+PROJECT(LibSerial LANGUAGES C CXX VERSION 1.1.0)
 
 #
 # Build the tests, examples, Python bindings and docs by default only when
