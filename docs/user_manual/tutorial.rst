@@ -10,8 +10,8 @@ serial port device to the constructor:
 
 .. code-block:: c++ 
 
-   #include <SerialPort.h>
-   #include <SerialStream.h>
+   #include <libserial/SerialPort.h>
+   #include <libserial/SerialStream.h>
 
    using namespace LibSerial ;
 
@@ -47,10 +47,10 @@ SerialStream::SetBaudRate() member function.
 .. code-block:: c++
 
    // Set the desired baud rate using a SetBaudRate() method call.
-   // Available baud rate values are defined in SerialStreamConstants.h.
+   // Available baud rate values are defined in SerialPortConstants.h.
 
-   my_serial_port.SetBaudRate( BAUD_115200 );
-   my_serial_stream.SetBaudRate( BAUD_115200 );
+   my_serial_port.SetBaudRate( BaudRate::BAUD_115200 );
+   my_serial_stream.SetBaudRate( BaudRate::BAUD_115200 );
 
 Setting the Character Size
 --------------------------
@@ -58,9 +58,9 @@ Setting the Character Size
 .. code-block:: c++
 
    // Set the desired character size using a SetCharacterSize() method call.
-   // Available character size values are defined in SerialStreamConstants.h.
-   my_serial_port.SetCharacterSize( CHAR_SIZE_8 );
-   my_serial_stream.SetCharacterSize( CHAR_SIZE_8 );
+   // Available character size values are defined in SerialPortConstants.h.
+   my_serial_port.SetCharacterSize( CharacterSize::CHAR_SIZE_8 );
+   my_serial_stream.SetCharacterSize( CharacterSize::CHAR_SIZE_8 );
 
 Setting the Flow-Control Type
 -----------------------------
@@ -68,9 +68,9 @@ Setting the Flow-Control Type
 .. code-block:: c++ 
 
    // Set the desired flow control type using a SetFlowControl() method call.
-   // Available flow control types are defined in SerialStreamConstants.h.
-   my_serial_port.SetFlowControl( FLOW_CONTROL_HARD );
-   my_serial_stream.SetFlowControl( FLOW_CONTROL_HARD );
+   // Available flow control types are defined in SerialPortConstants.h.
+   my_serial_port.SetFlowControl( FlowControl::FLOW_CONTROL_HARDWARE );
+   my_serial_stream.SetFlowControl( FlowControl::FLOW_CONTROL_HARDWARE );
 
 
 Setting the Parity Type
@@ -79,9 +79,9 @@ Setting the Parity Type
 .. code-block:: c++
 
    // Set the desired parity type using a SetParity() method call.
-   // Available parity types are defined in SerialStreamConstants.h.
-   my_serial_port.SetParity( PARITY_ODD );
-   my_serial_stream.SetParity( PARITY_ODD );
+   // Available parity types are defined in SerialPortConstants.h.
+   my_serial_port.SetParity( Parity::PARITY_ODD );
+   my_serial_stream.SetParity( Parity::PARITY_ODD );
 
 
 Setting the Number of Stop Bits
@@ -89,17 +89,17 @@ Setting the Number of Stop Bits
 
 .. code-block:: c++
 
-   // Set the number of stop bits using a SetNumOfStopBits() method call.
-   // Available stop bit values are defined in SerialStreamConstants.h.
-   my_serial_port.SetStopBits( STOP_BITS_1 ) ;
-   my_serial_stream.SetStopBits( STOP_BITS_1 ) ;
+   // Set the number of stop bits using a SetStopBits() method call.
+   // Available stop bit values are defined in SerialPortConstants.h.
+   my_serial_port.SetStopBits( StopBits::STOP_BITS_1 ) ;
+   my_serial_stream.SetStopBits( StopBits::STOP_BITS_1 ) ;
 
 
 Reading Characters
 ------------------
 
 Characters can be read from serial port instances using Read(), ReadByte(),
-and Readline() methods. For example:
+and ReadLine() methods. For example:
 
 .. code-block:: c++ 
 
@@ -108,7 +108,7 @@ and Readline() methods. For example:
    char next_char;      // variable to store the read result
 
    my_serial_port.ReadByte( next_char, timeout_ms );
-   my_serial_stream.read( next_char );
+   my_serial_stream.get( next_char );
 
 
 Characters can be read from serial streams using standard iostream operators. For example:
@@ -142,7 +142,7 @@ Writing Characters
    my_serial_stream << 'U' ;
 
    // You can easily write strings.
-   std::string my_string = "Hello, Serial Port." 
+   std::string my_string = "Hello, Serial Port." ;
 
    my_serial_port.Write( my_string );
    my_serial_stream << my_string << std::endl ;
@@ -150,7 +150,7 @@ Writing Characters
    // And, with serial stream objects, you can easily write any type
    // of object that is supported by a "<<" operator.
    double radius = 2.0 ;
-   double area = M_PI * 2.0 * 2.0 ;
+   double area = 3.14159265358979 * radius * radius ;
 
    my_serial_stream << area << std::endl ;
 

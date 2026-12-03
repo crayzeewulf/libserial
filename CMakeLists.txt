@@ -27,7 +27,7 @@ PROJECT(LibSerial LANGUAGES C CXX VERSION 1.1.0)
 # Build the tests, examples, Python bindings and docs by default only when
 # LibSerial is the top-level project. When it is pulled into another project
 # with add_subdirectory() or FetchContent, they default to OFF so that the
-# parent project does not need GoogleTest, Boost, Python or Doxygen, and
+# parent project does not need GoogleTest, Python or Doxygen, and
 # cross-compiled parents are not tripped up by them (see issue #189). Any of
 # them can still be turned on explicitly.
 #
@@ -83,9 +83,6 @@ INCLUDE(GNUInstallDirs)
 SET(THREADS_HAVE_PTHREAD_ARG 1)
 if (LIBSERIAL_BUILD_DOCS)
   FIND_PACKAGE(Doxygen REQUIRED)
-endif()
-if (LIBSERIAL_ENABLE_TESTING)
-  FIND_PACKAGE(Boost COMPONENTS unit_test_framework REQUIRED)
 endif()
 if (LIBSERIAL_PYTHON_ENABLE)
   FIND_PACKAGE(PythonLibs REQUIRED)
@@ -186,7 +183,6 @@ if (LIBSERIAL_ENABLE_TESTING)
 
     INCLUDE_DIRECTORIES(
       BEFORE ${GTEST_PREFIX}/src/GTestExternal/googletest/include
-      ${Boost_INCLUDE_DIRS}
       )
   endif()
 endif()

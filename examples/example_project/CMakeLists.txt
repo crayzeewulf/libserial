@@ -1,13 +1,11 @@
 #
-# **NOTE** This example currently requires the LibSerial be built using
-# autotools as the CMake build of LibSerial does not install a pkg-config
-# file yet. Support for pkg-config will be added to CMake build shortly.
+# This example finds an installed LibSerial through its pkg-config file,
+# which both the CMake and the Autotools builds of LibSerial install.
 #
-cmake_minimum_required(VERSION 3.8)
+cmake_minimum_required(VERSION 3.10)
 
 project(ExampleProject LANGUAGES C CXX VERSION 1.0.0)
 
-set(CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake)
 #
 # Prefer -pthread compiler and linker flag when using libpthread. This must
 # be set before call to find_package(Threads).
@@ -22,8 +20,8 @@ find_package(Threads REQUIRED)
 #
 # export PKG_CONFIG_PATH=/opt/libserial/lib/pkgconfig/
 #
-find_package(PkgConfig)
-pkg_check_modules(SERIAL libserial)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(SERIAL REQUIRED libserial)
 
 add_executable(ExampleProject example_project.cpp)
 target_include_directories(ExampleProject PRIVATE ${SERIAL_INCLUDE_DIRS})

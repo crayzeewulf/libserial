@@ -1,19 +1,12 @@
 Install
 =======
 
-To install LibSerial the current release package on many Linux distributions you may simply use the package manager associated with your distribution:
-
-For Debian distrbutions:
+To install the current release package on Debian and Ubuntu, use the
+package manager:
 
 .. code-block:: bash
 
    sudo apt install libserial-dev
-
-For Arch Linux distributions:
-
-.. code-block:: bash
-
-   sudo pacman -S libserial-dev
 
 To install LibSerial from source, first clone the repository at https://github.com/crayzeewulf/libserial
 
@@ -33,11 +26,11 @@ Next, using make, execute the following commands from your libserial directory:
 
 .. code-block:: bash
 
-   make -F Makefile.dist
+   make -f Makefile.dist
    ./configure
    make
 
-To install the build to your /usr/local/ directory your may simply:
+To install the build to your /usr/local/ directory you may simply:
 
 .. code-block:: bash
 

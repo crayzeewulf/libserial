@@ -1,1 +1,5 @@
-Package description goes here.
+LibSerial is a collection of C++ classes for programming serial ports on
+POSIX systems. The SerialPort class gives access to the port's settings
+(baud rate, character size, flow control, parity and stop bits) along with
+read and write methods, and the SerialStream class lets the port be used
+like a standard C++ iostream.
