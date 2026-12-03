@@ -72,15 +72,34 @@ namespace LibSerial
          * @param parityType The parity type for the serial port.
          * @param stopBits The number of stop bits for the serial port.
          * @param flowControlType The flow control type for the serial port.
-         * @param exclusive Set exclusive access for the serial port.
          */
         explicit SerialPort(const std::string&   fileName,
                             const BaudRate&      baudRate        = BaudRate::BAUD_DEFAULT,
                             const CharacterSize& characterSize   = CharacterSize::CHAR_SIZE_DEFAULT,
                             const FlowControl&   flowControlType = FlowControl::FLOW_CONTROL_DEFAULT,
                             const Parity&        parityType      = Parity::PARITY_DEFAULT,
-                            const StopBits&      stopBits        = StopBits::STOP_BITS_DEFAULT,
-                            bool                 exclusive       = true) ;
+                            const StopBits&      stopBits        = StopBits::STOP_BITS_DEFAULT) ;
+
+        /**
+         * @brief Constructor that allows a SerialPort instance to be
+         *        created and opened with the specified parameters,
+         *        choosing whether the port is opened for exclusive access.
+         * @param fileName The file name of the serial port.
+         * @param baudRate The communications baud rate.
+         * @param characterSize The size of the character buffer for
+         *        storing read/write streams.
+         * @param flowControlType The flow control type for the serial port.
+         * @param parityType The parity type for the serial port.
+         * @param stopBits The number of stop bits for the serial port.
+         * @param exclusive Set exclusive access for the serial port.
+         */
+        SerialPort(const std::string&   fileName,
+                   const BaudRate&      baudRate,
+                   const CharacterSize& characterSize,
+                   const FlowControl&   flowControlType,
+                   const Parity&        parityType,
+                   const StopBits&      stopBits,
+                   bool                 exclusive) ;
 
         /**
          * @brief Default Destructor for a SerialPort object. Closes the
@@ -114,11 +133,23 @@ namespace LibSerial
          * @param fileName The file name of the serial port.
          * @param openMode The communication mode status when the serial
          *        communication port is opened.
-         * @param exclusive Set exclusive access for the serial port.
          */
         void Open(const std::string& fileName,
-                  const std::ios_base::openmode& openMode = std::ios_base::in | std::ios_base::out,
-                  bool exclusive = true) ;
+                  const std::ios_base::openmode& openMode = std::ios_base::in | std::ios_base::out) ;
+
+        /**
+         * @brief Opens the serial port associated with the specified
+         *        file name and the specified mode, choosing whether it
+         *        is opened for exclusive access.
+         * @param fileName The file name of the serial port.
+         * @param openMode The communication mode status when the serial
+         *        communication port is opened.
+         * @param exclusive Set exclusive access for this process to the
+         *        serial port.
+         */
+        void Open(const std::string& fileName,
+                  const std::ios_base::openmode& openMode,
+                  bool exclusive) ;
 
         /**
          * @brief Closes the serial port. All settings of the serial port will be
