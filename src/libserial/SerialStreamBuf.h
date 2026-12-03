@@ -310,7 +310,10 @@ namespace LibSerial
          * @brief Gets a list of available serial ports. Each /dev/ttyS*,
          *        /dev/ttyACM* and /dev/ttyUSB* device that can be opened
          *        and answers the TIOCGSERIAL query is listed; devices
-         *        that cannot be opened or do not answer are skipped.
+         *        that cannot be opened or do not answer are skipped, as
+         *        are /dev/ttyS* placeholders with no UART detected
+         *        (type PORT_UNKNOWN). Ports already opened with
+         *        exclusive access are not listed.
          * @return Returns a std::vector of std::strings with the name of
          *         each available serial port. 
          */

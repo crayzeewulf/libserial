@@ -1969,10 +1969,25 @@ namespace LibSerial
                                                          &serial_port_info) ;
                 close(file_desc) ;
 
-                if (ioctl_result == 0)
+                if (ioctl_result != 0)
                 {
-                    serial_port_names.push_back(file_name) ;
+                    continue ;
                 }
+
+                // The kernel creates /dev/ttyS* nodes for every possible
+                // on-board UART (8250/16550), with or without hardware behind
+                // them, and reports PORT_UNKNOWN for those where no UART was
+                // detected. Skip those placeholders. USB serial drivers
+                // (/dev/ttyUSB*, /dev/ttyACM*) also commonly report
+                // PORT_UNKNOWN for real devices, so the check applies only to
+                // /dev/ttyS*.
+                if ((port_prefix == "/dev/ttyS") and
+                    (serial_port_info.type == PORT_UNKNOWN))
+                {
+                    continue ;
+                }
+
+                serial_port_names.push_back(file_name) ;
             }
         }
 
