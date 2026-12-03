@@ -27,8 +27,9 @@ baud rate, character size, flow control and others.
 
 %build
 # The unit tests need GoogleTest and two connected serial ports, so they
-# are not built here.
-%configure --disable-tests
+# are not built here. The Python bindings are not packaged, so they are not
+# built either.
+%configure --disable-tests --without-python3
 %make_build
 
 %install
