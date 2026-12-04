@@ -12,7 +12,7 @@ Please familiarize yourselves with `C++ Core Guidelines
 <http://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines>`_ and try to
 follow these guidelines.
 
-LibSerial uses ISO standard C++ based on the C++14 standard. 
+LibSerial uses ISO standard C++ based on the C++20 standard.
 
 Use Doxygen style comments (with @ commands) for every:
 

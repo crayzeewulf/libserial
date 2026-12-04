@@ -11,6 +11,7 @@ noinst_HEADERS = \
 	UnitTests.h
 
 UnitTests_SOURCES = \
+	ConstCorrectnessUnitTests.cpp \
 	SerialPortUnitTests.cpp \
 	SerialStreamUnitTests.cpp \
 	MultiThreadUnitTests.cpp \

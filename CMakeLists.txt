@@ -1,7 +1,9 @@
 #
-# Minimum version is 3.10 (this supports Ubuntu 18.04 and later, for example)
+# Minimum version is 3.12, the first CMake that knows the C++20 standard.
+# Building the tests needs 3.16 (GoogleTest's own minimum), and the Python
+# bindings need 3.18 (see below).
 #
-CMAKE_MINIMUM_REQUIRED(VERSION 3.10)
+CMAKE_MINIMUM_REQUIRED(VERSION 3.12)
 
 #
 # Give files extracted by ExternalProject (the GoogleTest download) the time
@@ -100,10 +102,17 @@ OPTION(INSTALL_STATIC "Install static library." ON)
 OPTION(INSTALL_SHARED "Install shared object library." ON)
 
 #
-# LibSerial requies a C++ compiler that supports at least C++17 standard
+# LibSerial is built as C++20 and requires GCC 11 or Clang 10 or later (the
+# first releases whose C++20 mode reports __cplusplus as 202002L, which the
+# Autotools check in configure.ac requires). An older Clang may not parse the
+# C++20 headers of a newer GCC's standard library (<chrono>, for example);
+# use a Clang at least as new as the libstdc++ it builds against, or libc++.
+# Programs using LibSerial are not affected: its public headers compile as
+# any standard from C++11 on.
 #
-SET(CMAKE_CXX_STANDARD 17)
-SET(CMAKE_STANDARD_REQUIRES ON)
+SET(CMAKE_CXX_STANDARD 20)
+SET(CMAKE_CXX_STANDARD_REQUIRED ON)
+SET(CMAKE_CXX_EXTENSIONS OFF)
 
 INCLUDE(ExternalProject)
 

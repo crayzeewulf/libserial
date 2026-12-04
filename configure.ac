@@ -24,9 +24,10 @@ AC_PROG_LIBTOOL
 AC_PROG_LN_S
 AC_PROG_MAKE_SET
 
-dnl LibSerial requires at least C++17, as in CMakeLists.txt (GoogleTest 1.17
-dnl and later also require it).
-AX_CXX_COMPILE_STDCXX(17, noext, mandatory)
+dnl LibSerial is built as C++20, as with CMAKE_CXX_STANDARD in CMakeLists.txt,
+dnl which lists the minimum compilers. This check needs __cplusplus to be
+dnl 202002L, so it rejects GCC 10, whose C++20 mode reports 201709L.
+AX_CXX_COMPILE_STDCXX(20, noext, mandatory)
 
 AC_CHECK_PROG(DOCBOOK2PDF, docbook2pdf, docbook2pdf, no)
 

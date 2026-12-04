@@ -26,10 +26,10 @@ A self-contained example project that uses CMake and pkg-config to build against
 
 If you are a developer and would like to make use of the latest code, you will
 need to have a few packages installed to build LibSerial: a C++ compiler with
-C++17 support, autotools, cmake, doxygen, sphinx, pkg-config, and Google Test
-(gtest). The optional Python bindings also need the Python 3 development files
-and SIP 6.8.1 or later. The following commands should install the required
-packages for Debian/Ubuntu users:
+C++20 support (GCC 11 or Clang 10 or later), autotools, cmake, doxygen, sphinx,
+pkg-config, and Google Test (gtest). The optional Python bindings also need the
+Python 3 development files and SIP 6.8.1 or later. The following commands
+should install the required packages for Debian/Ubuntu users:
 
 ```sh
 sudo apt update

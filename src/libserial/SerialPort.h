@@ -35,6 +35,7 @@
 
 #include <libserial/SerialPortConstants.h>
 
+#include <cerrno>
 #include <ios>
 #include <memory>
 
@@ -211,7 +212,7 @@ namespace LibSerial
          * @brief Checks if data is available at the input of the serial port.
          * @return Returns true iff data is available to read.
          */
-        bool IsDataAvailable() ;
+        bool IsDataAvailable() const ;
 
         /**
          * @brief Determines if the serial port is open for I/O.
@@ -342,13 +343,13 @@ namespace LibSerial
          * @brief Get the status of the CTS line.
          * @return Returns true iff the status of the CTS line is high.
          */
-        bool GetCTS() ;
+        bool GetCTS() const ;
 
         /**
          * @brief Get the status of the DSR line.
          * @return Returns true iff the status of the DSR line is high.
          */
-        bool GetDSR() ;
+        bool GetDSR() const ;
 
         /**
          * @brief Gets the serial port file descriptor.
@@ -358,9 +359,9 @@ namespace LibSerial
 
         /**
          * @brief Gets the number of bytes available in the read buffer.
-         * @return Returns the number of bytes avilable in the read buffer.
+         * @return Returns the number of bytes available in the read buffer.
          */
-        int GetNumberOfBytesAvailable() ;
+        int GetNumberOfBytesAvailable() const ;
 
 #ifdef __linux__
         /**
@@ -555,7 +556,7 @@ namespace LibSerial
          * @return True if the specified line is currently set and false
          *         otherwise.
          */
-        bool GetModemControlLine(int modemLine) ;
+        bool GetModemControlLine(int modemLine) const ;
 
     protected:
 
@@ -612,16 +613,22 @@ namespace LibSerial
      * @return
      *     The value returned by the function after it completes without
      *     interruption that sets errno to EINTR.
+     *
+     * @note
+     *     The arguments are passed as lvalues, not forwarded, because a
+     *     retried call must receive them unchanged. The return type is
+     *     spelled with decltype, not std::invoke_result_t (C++17) or
+     *     std::result_of (removed in C++20), so that this public header
+     *     compiles as any standard from C++11 on.
      */
     template<typename Fn, typename... Args>
-    typename std::result_of<Fn(Args...)>::type
-    call_with_retry(Fn func, Args... args)
+    auto
+    call_with_retry(Fn func, Args... args) -> decltype(func(args...))
     {
-        using result_type = typename std::result_of<Fn(Args...)>::type ;
-        result_type result ;
+        decltype(func(args...)) result ;
         do {
-            result = func(std::forward<Args>(args)...);
-        } while((result == -1) and (errno == EINTR)) ;
+            result = func(args...) ;
+        } while ((result == -1) and (errno == EINTR)) ;
         return result ;
     }
 } // namespace LibSerial

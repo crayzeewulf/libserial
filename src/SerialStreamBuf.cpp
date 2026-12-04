@@ -150,7 +150,7 @@ namespace LibSerial
         /**
          * @brief Determines if data is available at the serial port.
          */
-        bool IsDataAvailable() ;
+        bool IsDataAvailable() const ;
 
         /**
          * @brief Determines if the serial port is open for I/O.
@@ -276,13 +276,13 @@ namespace LibSerial
          * @brief Gets the serial port CTS line status.
          * @return Returns true iff the status of the CTS line is high.
          */
-        bool GetCTS() ;
+        bool GetCTS() const ;
 
         /**
          * @brief Gets the serial port DSR line status.
          * @return Returns true iff the status of the DSR line is high.
          */
-        bool GetDSR() ;
+        bool GetDSR() const ;
 
         /**
          * @brief Gets the serial port file descriptor.
@@ -292,9 +292,9 @@ namespace LibSerial
 
         /**
          * @brief Gets the number of bytes available in the read buffer.
-         * @return Returns the number of bytes avilable in the read buffer.
+         * @return Returns the number of bytes available in the read buffer.
          */
-        int GetNumberOfBytesAvailable() ;
+        int GetNumberOfBytesAvailable() const ;
 
 #ifdef __linux__
         /**
@@ -494,7 +494,7 @@ namespace LibSerial
     }
 
     bool
-    SerialStreamBuf::IsDataAvailable()
+    SerialStreamBuf::IsDataAvailable() const
     {
         return mImpl->IsDataAvailable() ;
     }
@@ -620,13 +620,13 @@ namespace LibSerial
     }
 
     bool
-    SerialStreamBuf::GetCTS()
+    SerialStreamBuf::GetCTS() const
     {
         return mImpl->GetCTS() ;
     }
 
     bool
-    SerialStreamBuf::GetDSR()
+    SerialStreamBuf::GetDSR() const
     {
         return mImpl->GetDSR() ;
     }
@@ -638,7 +638,7 @@ namespace LibSerial
     }
 
     int
-    SerialStreamBuf::GetNumberOfBytesAvailable()
+    SerialStreamBuf::GetNumberOfBytesAvailable() const
     {
         return mImpl->GetNumberOfBytesAvailable() ;
     }
@@ -842,7 +842,7 @@ namespace LibSerial
 
     inline
     bool
-    SerialStreamBuf::Implementation::IsDataAvailable() 
+    SerialStreamBuf::Implementation::IsDataAvailable() const
     {
         return mSerialPort.IsDataAvailable() ;
     }
@@ -982,14 +982,14 @@ namespace LibSerial
 
     inline
     bool
-    SerialStreamBuf::Implementation::GetCTS() 
+    SerialStreamBuf::Implementation::GetCTS() const
     {
         return mSerialPort.GetCTS() ;
     }
 
     inline
     bool
-    SerialStreamBuf::Implementation::GetDSR()
+    SerialStreamBuf::Implementation::GetDSR() const
     {
         return mSerialPort.GetDSR() ;
     }
@@ -1003,7 +1003,7 @@ namespace LibSerial
 
     inline
     int
-    SerialStreamBuf::Implementation::GetNumberOfBytesAvailable()
+    SerialStreamBuf::Implementation::GetNumberOfBytesAvailable() const
     {
         return mSerialPort.GetNumberOfBytesAvailable() ;
     }

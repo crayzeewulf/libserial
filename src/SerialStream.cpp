@@ -316,21 +316,15 @@ namespace LibSerial
     }
 
     bool
-    SerialStream::IsOpen()
-    try
+    SerialStream::IsOpen() const
     {
-        // Checks to see if mIOBuffer is a null buffer, if not, calls
-        // the IsOpen() function on this stream's SerialStreamBuf mIOBuffer
+        // Nothing here can throw, so unlike the other methods of this class
+        // IsOpen() never sets failbit, which is what lets it be const.
         if (mIOBuffer == nullptr)
         {
             return false;
         }
         return mIOBuffer->IsOpen() ;
-    }
-    catch (const std::exception&)
-    {
-        setstate(std::ios_base::failbit) ;
-        throw ;
     }
 
     void 
