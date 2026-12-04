@@ -6,7 +6,10 @@
 
 %Module(name=libserial, language="C++", use_argument_names=True, keyword_arguments="All")
 
-%Platforms {Linux macOS}
+// "Linux" enables what LibSerial's headers only declare under __linux__
+// (the baud rates above 230400 and GetAvailableSerialPorts()); every other
+// system, macOS included, gets "Other".
+%Platforms {Linux Other}
 
 // LibSerial's types live in the LibSerial namespace, but the Python module is
 // flat (libserial.SerialPort, libserial.BaudRate, ...), so the specification

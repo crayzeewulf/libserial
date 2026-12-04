@@ -8,6 +8,10 @@
 # agree on the C++ standard and ABI. The file names depend on the SIP
 # version, so they are not listed here.
 #
+# The compilers are run directly, not through a shell variable, so the shell
+# parses quoted flags such as CXXFLAGS="-I'/opt/my sdk/include'" as it does
+# for LibSerial itself. libtool prints each command it runs.
+#
 # The module is a libtool module named after the Python extension, for
 # example libserial.cpython-312-x86_64-linux-gnu.so, linked to the
 # libtool-built libserial.la. libtool gives the installed module a runtime
@@ -47,11 +51,15 @@ libserial.la: sip-build.stamp $(top_builddir)/src/libserial.la
 	  test -f "$$source" || continue; \
 	  object=`basename "$$source" | sed 's/\.[^.]*$$/.lo/'`; \
 	  case "$$source" in \
-	  *.c) command="$(LIBTOOL) --tag=CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CC) $(SIP_MODULE_CPPFLAGS) $(CPPFLAGS) $(CFLAGS) $(SIP_MODULE_WARNINGS)" ;; \
-	  *) command="$(LIBTOOL) --tag=CXX $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=compile $(CXX) $(SIP_MODULE_CPPFLAGS) $(CPPFLAGS) $(CXXFLAGS) $(SIP_MODULE_WARNINGS)" ;; \
+	  *.c) $(LIBTOOL) --tag=CC $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) \
+	         --mode=compile $(CC) $(SIP_MODULE_CPPFLAGS) $(CPPFLAGS) \
+	         $(CFLAGS) $(SIP_MODULE_WARNINGS) -c -o "$$object" "$$source" \
+	         || exit 1 ;; \
+	  *) $(LIBTOOL) --tag=CXX $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) \
+	         --mode=compile $(CXX) $(SIP_MODULE_CPPFLAGS) $(CPPFLAGS) \
+	         $(CXXFLAGS) $(SIP_MODULE_WARNINGS) -c -o "$$object" "$$source" \
+	         || exit 1 ;; \
 	  esac; \
-	  echo "$$command -c -o $$object $$source"; \
-	  $$command -c -o "$$object" "$$source" || exit 1; \
 	  objects="$$objects $$object"; \
 	done; \
 	$(LIBTOOL) --tag=CXX $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=link \

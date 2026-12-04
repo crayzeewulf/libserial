@@ -81,8 +81,7 @@ m4/lt~obsolete.m4
 # Python files (written by an in-tree Autotools build of the bindings)
 sip/pyproject.toml
 sip/sip-build/
-sip/staging/
-sip/staging.stamp
+sip/sip-build.stamp
 __pycache__/
 
 # Test files

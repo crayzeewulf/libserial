@@ -16,10 +16,12 @@ set(PACKAGE_VERSION ${PROJECT_VERSION})
 set(abs_srcdir ${CMAKE_CURRENT_SOURCE_DIR})
 set(abs_top_srcdir ${PROJECT_SOURCE_DIR})
 set(abs_top_builddir ${PROJECT_BINARY_DIR})
-if (APPLE)
-  set(SIP_PLATFORM_TAG macOS)
-else()
+# See %Platforms in libserial.sip. Android's kernel is Linux, so it defines
+# __linux__ too.
+if (CMAKE_SYSTEM_NAME MATCHES "^(Linux|Android)$")
   set(SIP_PLATFORM_TAG Linux)
+else()
+  set(SIP_PLATFORM_TAG Other)
 endif()
 #
 # SerialPortConstants.h only defines BAUD_2000000 and above when __MAX_BAUD >
@@ -94,17 +96,26 @@ set_target_properties(libserial_static PROPERTIES POSITION_INDEPENDENT_CODE ON)
 # interpreter searches, for example /usr/local/lib/python3.12/dist-packages on
 # Debian and Ubuntu or /usr/local/lib/python3.12/site-packages elsewhere (see
 # python_install_dir.py). Set LIBSERIAL_PYTHON_INSTALL_DIR to install
-# elsewhere (a relative path is relative to CMAKE_INSTALL_PREFIX).
+# elsewhere; a relative path is relative to CMAKE_INSTALL_PREFIX.
 #
-execute_process(
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/python_install_dir.py
-          ${CMAKE_INSTALL_PREFIX}
-  OUTPUT_VARIABLE LIBSERIAL_PYTHON_DEFAULT_INSTALL_DIR
-  OUTPUT_STRIP_TRAILING_WHITESPACE)
-set(LIBSERIAL_PYTHON_INSTALL_DIR "${LIBSERIAL_PYTHON_DEFAULT_INSTALL_DIR}"
-    CACHE PATH "Directory into which the libserial Python module is installed")
+# The default is worked out on every configure rather than cached, so that it
+# follows a change of CMAKE_INSTALL_PREFIX. The cache entry is a STRING, not a
+# PATH, because CMake would turn a relative PATH into an absolute one relative
+# to the current directory.
+#
+set(LIBSERIAL_PYTHON_INSTALL_DIR "" CACHE STRING
+    "Directory into which the libserial Python module is installed (empty: the site-packages directory under CMAKE_INSTALL_PREFIX that Python searches)")
+if (LIBSERIAL_PYTHON_INSTALL_DIR)
+  set(LIBSERIAL_PYTHON_DESTINATION "${LIBSERIAL_PYTHON_INSTALL_DIR}")
+else()
+  execute_process(
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/python_install_dir.py
+            ${CMAKE_INSTALL_PREFIX}
+    OUTPUT_VARIABLE LIBSERIAL_PYTHON_DESTINATION
+    OUTPUT_STRIP_TRAILING_WHITESPACE)
+endif()
 install(TARGETS libserial_python
-        LIBRARY DESTINATION ${LIBSERIAL_PYTHON_INSTALL_DIR})
+        LIBRARY DESTINATION ${LIBSERIAL_PYTHON_DESTINATION})
 
 if (LIBSERIAL_ENABLE_TESTING)
   add_test(NAME PythonBindings

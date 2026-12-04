@@ -7,12 +7,13 @@ built module on PYTHONPATH, for example:
 
     PYTHONPATH=build/sip python3 sip/test_libserial.py
 
-or with "ctest -R python" in a CMake build directory.
+or with "ctest -R PythonBindings" in a CMake build directory.
 """
 
 import os
 import select
 import sys
+import time
 import tty
 import unittest
 
@@ -28,7 +29,13 @@ class PseudoterminalTestCase(unittest.TestCase):
         # the bytes written by the tests are not altered by line discipline.
         tty.setraw(slave)
         os.close(slave)
-        self.port = libserial.SerialPort(self.slave_name)
+        # tearDown() does not run if setUp() fails, so close the master side
+        # here if the port cannot be opened.
+        try:
+            self.port = libserial.SerialPort(self.slave_name)
+        except BaseException:
+            os.close(self.master)
+            raise
 
     def tearDown(self):
         if self.port.IsOpen():
@@ -233,7 +240,11 @@ class ReadWriteTests(PseudoterminalTestCase):
     def test_data_available(self):
         self.assertFalse(self.port.IsDataAvailable())
         os.write(self.master, b"xyz")
-        select.select([], [], [], 0.1)  # Give the data time to arrive.
+        # Wait until the pseudoterminal has passed all three bytes on.
+        deadline = time.monotonic() + 2.0
+        while (self.port.GetNumberOfBytesAvailable() < 3
+               and time.monotonic() < deadline):
+            time.sleep(0.01)
         self.assertTrue(self.port.IsDataAvailable())
         self.assertEqual(self.port.GetNumberOfBytesAvailable(), 3)
         self.port.FlushInputBuffer()

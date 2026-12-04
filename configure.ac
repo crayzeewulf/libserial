@@ -75,12 +75,20 @@ if test "x${with_python3}" != "xno"; then
 		test "x${libserial_prefix}" = "xNONE" && libserial_prefix="${ac_default_prefix}"
 		libserial_pydir=`${PYTHON} "${srcdir}/sip/python_install_dir.py" "${libserial_prefix}"`
 		pyexecdir="\${exec_prefix}/${libserial_pydir}"
+		dnl CMake requires Python3's Development.Module; check for the
+		dnl same headers here (python3-dev on Debian and Ubuntu).
+		if test "x${build_python}" = "xyes"; then
+			libserial_save_CPPFLAGS="${CPPFLAGS}"
+			CPPFLAGS="${CPPFLAGS} ${PYTHON_INCLUDES}"
+			AC_CHECK_HEADER([Python.h], [], [build_python=no])
+			CPPFLAGS="${libserial_save_CPPFLAGS}"
+		fi
 	fi
 	if test "x${build_python}" = "xno"; then
 		if test "x${with_python3}" = "xyes"; then
-			AC_MSG_ERROR([The Python bindings need Python 3 with SIP 6.8.1 or later (pip install 'sip>=6.8.1,<7').])
+			AC_MSG_ERROR([The Python bindings need Python 3 with its development headers (Python.h) and SIP 6.8.1 or later (pip install 'sip>=6.8.1,<7').])
 		fi
-		AC_MSG_WARN([SIP 6.8.1 or later not found for Python 3: not building the Python bindings.])
+		AC_MSG_WARN([Python.h or SIP 6.8.1 or later not found for Python 3: not building the Python bindings.])
 	fi
 fi
 AM_CONDITIONAL([PYTHON], [test "${build_python}" = "yes"])
@@ -108,7 +116,9 @@ if test "x${build_python}" = "xyes"; then
 	fi
 fi
 AC_SUBST([SIP_ABI_VERSION_SETTING])
-AS_CASE([$host_os], [darwin*], [SIP_PLATFORM_TAG=macOS], [SIP_PLATFORM_TAG=Linux])
+dnl See %Platforms in sip/libserial.sip: "Linux" wherever __linux__ is
+dnl defined (linux-gnu, linux-android, ...), "Other" elsewhere.
+AS_CASE([$host_os], [linux*], [SIP_PLATFORM_TAG=Linux], [SIP_PLATFORM_TAG=Other])
 AC_SUBST([SIP_PLATFORM_TAG])
 AC_SUBST([PYTHON_EXT_SUFFIX])
 AC_SUBST([PYTHON_INCLUDES])
