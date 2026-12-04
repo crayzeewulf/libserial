@@ -78,39 +78,13 @@
 %End
 };
 
+// Only ever returned (by GetAvailableSerialPorts()), so there is no
+// conversion from Python.
 %MappedType std::vector<std::string> /TypeHint="List[str]"/
 {
 %TypeHeaderCode
 #include <string>
 #include <vector>
-%End
-
-%ConvertToTypeCode
-    if (sipIsErr == nullptr)
-    {
-        return PyList_Check(sipPy);
-    }
-
-    auto* strings = new std::vector<std::string>();
-
-    for (Py_ssize_t i = 0; i < PyList_Size(sipPy); ++i)
-    {
-        PyObject* encoded = PyUnicode_AsEncodedString(PyList_GetItem(sipPy, i),
-                                                      "utf-8", "surrogateescape");
-        if (encoded == nullptr)
-        {
-            delete strings;
-            *sipIsErr = 1;
-            return 0;
-        }
-
-        strings->emplace_back(PyBytes_AsString(encoded),
-                              static_cast<size_t>(PyBytes_Size(encoded)));
-        Py_DECREF(encoded);
-    }
-
-    *sipCppPtr = strings;
-    return sipGetState(sipTransferObj);
 %End
 
 %ConvertFromTypeCode

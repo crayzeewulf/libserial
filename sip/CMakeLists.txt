@@ -14,8 +14,6 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
 
 set(PACKAGE_VERSION ${PROJECT_VERSION})
 set(abs_srcdir ${CMAKE_CURRENT_SOURCE_DIR})
-set(abs_top_srcdir ${PROJECT_SOURCE_DIR})
-set(abs_top_builddir ${PROJECT_BINARY_DIR})
 # See %Platforms in libserial.sip. Android's kernel is Linux, so it defines
 # __linux__ too.
 if (CMAKE_SYSTEM_NAME MATCHES "^(Linux|Android)$")
@@ -72,7 +70,8 @@ file(GLOB LIBSERIAL_SIP_SOURCES
 #
 # The extension module is imported as "libserial", so its file is named
 # libserial.cpython-<version>-<platform>.so. LibSerial is linked into it
-# statically, so the module does not depend on the shared library.
+# statically, so the module does not depend on the shared library. (The
+# Autotools build links it to the shared library; see sip/Makefile.am.)
 #
 Python3_add_library(libserial_python MODULE WITH_SOABI ${LIBSERIAL_SIP_SOURCES})
 set_target_properties(libserial_python PROPERTIES
@@ -116,6 +115,8 @@ else()
 endif()
 install(TARGETS libserial_python
         LIBRARY DESTINATION ${LIBSERIAL_PYTHON_DESTINATION})
+install(FILES ${LIBSERIAL_SIP_BUILD_DIR}/libserial/libserial.pyi
+        DESTINATION ${LIBSERIAL_PYTHON_DESTINATION})
 
 if (LIBSERIAL_ENABLE_TESTING)
   add_test(NAME PythonBindings

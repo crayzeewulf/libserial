@@ -23,20 +23,16 @@ class SerialPort
 public:
     SerialPort();
 
+    // C++ has two constructors here only to keep the 1.0.0 ABI. Python has
+    // no ABI to keep, so a single one with every argument defaulted lets
+    // callers pass exclusive=False without spelling out the other settings.
     SerialPort(const std::string&     fileName,
                const BaudRate&        baudRate        = BaudRate::BAUD_DEFAULT,
                const CharacterSize&   characterSize   = CharacterSize::CHAR_SIZE_DEFAULT,
                const FlowControl&     flowControlType = FlowControl::FLOW_CONTROL_DEFAULT,
                const Parity&          parityType      = Parity::PARITY_DEFAULT,
-               const StopBits&        stopBits        = StopBits::STOP_BITS_DEFAULT) /ReleaseGIL/;
-
-    SerialPort(const std::string&     fileName,
-               const BaudRate&        baudRate,
-               const CharacterSize&   characterSize,
-               const FlowControl&     flowControlType,
-               const Parity&          parityType,
-               const StopBits&        stopBits,
-               bool                   exclusive) /ReleaseGIL/;
+               const StopBits&        stopBits        = StopBits::STOP_BITS_DEFAULT,
+               bool                   exclusive       = true) /ReleaseGIL/;
 
     virtual ~SerialPort() /ReleaseGIL/;
 
@@ -166,7 +162,7 @@ public:
 
     void Write(const std::string& dataString) /ReleaseGIL/;
 
-    void WriteByte(unsigned char charbuffer /PyInt/) /ReleaseGIL/;
+    void WriteByte(unsigned char byte /PyInt/) /ReleaseGIL/;
 
     void SetSerialPortBlockingStatus(bool blockingStatus);
 

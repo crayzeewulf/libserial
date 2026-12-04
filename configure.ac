@@ -48,19 +48,26 @@ AC_C_CONST
 AC_C_INLINE
 
 dnl The Python bindings need SIP 6.8.1 or later (the sipbuild module) for
-dnl $PYTHON. By
-dnl default they are built only if it is found; --with-python3 makes a missing
-dnl SIP an error and --without-python3 skips the check.
+dnl $PYTHON, and its Python.h. By default they are built only if both are
+dnl found; --with-python3 makes a missing one an error and --without-python3
+dnl skips the checks.
+m4_define([LIBSERIAL_SIP_MIN_VERSION], [6.8.1])
+dnl libserial_sip_at_least VERSION: true if $PYTHON imports a sipbuild whose
+dnl version is VERSION (major.minor.patch, for example 6.8.1) or later.
+libserial_sip_at_least ()
+{
+	${PYTHON} -c "import sipbuild, sys; sys.exit(sipbuild.SIP_VERSION < int(''.join('%02x' % int(part) for part in sys.argv@<:@1@:>@.split('.')), 16))" "$1" 2>/dev/null
+}
 AC_ARG_WITH([python3],
 	AS_HELP_STRING([--with-python3],
-		[Build the Python bindings, which need SIP 6.8.1 or later @<:@default=check@:>@]),
+		[Build the Python bindings, which need SIP ]LIBSERIAL_SIP_MIN_VERSION[ or later @<:@default=check@:>@]),
 	[], [with_python3=check])
 build_python=no
 if test "x${with_python3}" != "xno"; then
 	AM_PATH_PYTHON([3.8], [], [PYTHON=no])
 	if test "x${PYTHON}" != "xno"; then
-		AC_MSG_CHECKING([for SIP 6.8.1 or later for ${PYTHON}])
-		if ${PYTHON} -c "import sipbuild, sys; sys.exit(not 0x060801 <= sipbuild.SIP_VERSION < 0x070000)" 2>/dev/null; then
+		AC_MSG_CHECKING([for SIP ]LIBSERIAL_SIP_MIN_VERSION[ or later for ${PYTHON}])
+		if libserial_sip_at_least LIBSERIAL_SIP_MIN_VERSION && ! libserial_sip_at_least 7.0.0; then
 			build_python=yes
 		fi
 		AC_MSG_RESULT([${build_python}])
@@ -86,9 +93,9 @@ if test "x${with_python3}" != "xno"; then
 	fi
 	if test "x${build_python}" = "xno"; then
 		if test "x${with_python3}" = "xyes"; then
-			AC_MSG_ERROR([The Python bindings need Python 3 with its development headers (Python.h) and SIP 6.8.1 or later (pip install 'sip>=6.8.1,<7').])
+			AC_MSG_ERROR([The Python bindings need Python 3 with its development headers (Python.h) and SIP ]LIBSERIAL_SIP_MIN_VERSION[ or later (pip install 'sip>=]LIBSERIAL_SIP_MIN_VERSION[,<7').])
 		fi
-		AC_MSG_WARN([Python.h or SIP 6.8.1 or later not found for Python 3: not building the Python bindings.])
+		AC_MSG_WARN([Python.h or SIP ]LIBSERIAL_SIP_MIN_VERSION[ or later not found for Python 3: not building the Python bindings.])
 	fi
 fi
 AM_CONDITIONAL([PYTHON], [test "${build_python}" = "yes"])
@@ -111,7 +118,7 @@ AC_SUBST([SIP_DISABLED_FEATURES])
 dnl See abi-version in sip/pyproject.toml.in.
 SIP_ABI_VERSION_SETTING=
 if test "x${build_python}" = "xyes"; then
-	if ${PYTHON} -c "import sipbuild, sys; sys.exit(sipbuild.SIP_VERSION >= 0x060a00)"; then
+	if ! libserial_sip_at_least 6.10.0; then
 		SIP_ABI_VERSION_SETTING='abi-version = "13.1"'
 	fi
 fi

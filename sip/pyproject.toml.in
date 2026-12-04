@@ -30,6 +30,9 @@ sip-files-dir = "@abs_srcdir@"
 [tool.sip.bindings.libserial]
 # Catch C++ exceptions and raise the Python exceptions in exceptions.sip.
 exceptions = true
+# Generate libserial.pyi, a type stub installed next to the module, from the
+# type hints in the .sip files.
+pep484-pyi = true
 # Selects the %Platforms tag (Linux or Other) used by the .sip files.
 tags = ["@SIP_PLATFORM_TAG@"]
 # BAUD_ABOVE_2000000 is disabled when termios.h has no baud rates above 2000000.
