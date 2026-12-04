@@ -15,12 +15,14 @@ standard C++ iostream objects.
 Methods are provided for setting serial port parameters
 such as baud rate, character size, flow control, etc.
 
-Here is short example using libserial:
+Here is a short example using LibSerial:
 
 .. code-block:: c++
 
    #include <libserial/SerialPort.h>
    #include <libserial/SerialStream.h>
+
+   #include <iostream>
 
    using namespace LibSerial;
 
@@ -48,8 +50,8 @@ Here is short example using libserial:
       serial_port.Write(&write_byte_1, 1);
       serial_stream << write_byte_2;
 
-      // Read a character.
-      serial_port.Read(read_byte_1, 1);
+      // Read a character, waiting up to 1000 milliseconds for it.
+      serial_port.ReadByte(read_byte_1, 1000);
       serial_stream >> read_byte_2;
 
       std::cout << "serial_port read:   " << read_byte_1 << std::endl;
@@ -60,9 +62,6 @@ Here is short example using libserial:
       serial_stream.Close();
    }
 
-In addition to the C++ programming languge, LibSerial releases after version
-0.6.0 also provide bindings to several scripting languages such as Python,
-Perl, PHP, Java, and Ruby. This provides developers a wide range languages to
-select when writing applications that need access to serial ports on POSIX
-compatible operating systems. LibSerial has received the most extensive testing
-on (Debian) Linux operating systems.
+The source tree also contains experimental Python bindings, generated with
+SIP, in the sip directory. LibSerial has received the most extensive testing
+on Linux.

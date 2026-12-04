@@ -9,7 +9,10 @@ dnl Input and Output configuration information
 AC_CONFIG_SRCDIR([src/SerialStream.cpp])
 AM_CONFIG_HEADER(config.h)
 AC_CONFIG_MACRO_DIR([m4])
-AM_INIT_AUTOMAKE
+dnl "foreign": LibSerial is not a GNU package. Without it, automake requires a
+dnl COPYING file and, since LibSerial's license is in LICENSE.txt, installs
+dnl the GNU GPL as COPYING, which "make dist" would then ship as the license.
+AM_INIT_AUTOMAKE([foreign])
 AM_MAINTAINER_MODE
 
 dnl Checks for programs.

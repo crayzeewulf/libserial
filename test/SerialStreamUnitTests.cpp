@@ -34,6 +34,8 @@
 #include "SerialStreamUnitTests.h"
 #include "UnitTests.h"
 
+#include "libserial/SerialStreamBuf.h"
+
 #include <algorithm>
 #include <chrono>
 #include <iostream>
@@ -1189,4 +1191,29 @@ TEST_F(SerialStreamUnitTests, testSerialStreamGetWriteByte)
     {
         testSerialStreamGetWriteByte() ;
     }
+}
+
+//
+// The tests below need no serial hardware, so they use plain TEST()
+// rather than the SerialStreamUnitTests fixture.
+//
+
+TEST(SerialStreamNoHardwareTests, testDefaultConstructedIsNotOpen)
+{
+    const SerialStreamBuf serial_stream_buf ;
+    EXPECT_FALSE(serial_stream_buf.IsOpen()) ;
+
+    SerialStream serial_stream ;
+    EXPECT_FALSE(serial_stream.IsOpen()) ;
+}
+
+TEST(SerialStreamNoHardwareTests, testOpenNonexistentPortFails)
+{
+    // Opening a device that does not exist throws OpenFailed and leaves
+    // the stream closed and in a non-good state.
+    SerialStream serial_stream ;
+    EXPECT_THROW(serial_stream.Open("/dev/libserial_nonexistent_device"),
+                 OpenFailed) ;
+    EXPECT_FALSE(serial_stream.good()) ;
+    EXPECT_FALSE(serial_stream.IsOpen()) ;
 }

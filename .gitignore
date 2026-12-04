@@ -115,5 +115,4 @@ sip/siplibserialstdvector2400.cpp
 test/MakeFile
 test/MakeFile.in
 test/UnitTests
-test/unit_tests
 Testing/

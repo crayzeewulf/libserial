@@ -20,21 +20,20 @@ sudo apt install libserial-dev
    > 
 
 Example code to demonstrate how to use the library can be found in the [`examples`](https://github.com/crayzeewulf/libserial/tree/master/examples) directory.
-A self-contained example project demonstrating the use of CMake and GNU Autotools (make) can be found in [`examples/example_project`](https://github.com/crayzeewulf/libserial/tree/master/examples/example_project) directory.
+A self-contained example project that uses CMake and pkg-config to build against an installed LibSerial can be found in [`examples/example_project`](https://github.com/crayzeewulf/libserial/tree/master/examples/example_project) directory.
 
 ## Developers
 
 If you are a developer and would like to make use of the latest code, you will
-need to have a few packages installed to build LibSerial: a recent g++ release
-(anything after gcc-3.2 should work), autotools, cmake, doxygen, sphinx, the
-python3 sip library, the boost unit test library, pkg-config, and Google Test
-(gtest). The following commands should install the required packages for
-Debian/Ubuntu users:
+need to have a few packages installed to build LibSerial: a C++ compiler with
+C++17 support, autotools, cmake, doxygen, sphinx, the python3 sip library,
+pkg-config, and Google Test (gtest). The following commands should install the
+required packages for Debian/Ubuntu users:
 
 ```sh
 sudo apt update
 sudo apt install g++ git autogen autoconf build-essential cmake graphviz \
-                 libboost-dev libboost-test-dev libgtest-dev libtool \
+                 libgtest-dev libtool \
                  python3-sip-dev doxygen python3-sphinx pkg-config \
                  python3-sphinx-rtd-theme
 ```
@@ -65,11 +64,7 @@ cmake -DCMAKE_INSTALL_PREFIX=/usr ..
 
 ### Building Using GNU Autotools
 
-GNU Autotools is currently configured to built all unit tests, so first you will need to compile the GTest library object files and copy `libgtest.a` and `libgtest_main.a` into your `/usr/lib/` directory which you can accomplish by running the `gtest.sh` convenience script:
-
-```sh
-./gtest.sh
-```
+GNU Autotools builds the unit tests by default and links them against the system's Google Test libraries, which the `libgtest-dev` package above provides. To skip the tests, pass `--disable-tests` to `configure`.
 
 To generate the configure script:
 
