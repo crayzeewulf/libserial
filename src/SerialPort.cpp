@@ -545,7 +545,7 @@ namespace LibSerial
         /* Empty */
     }
 
-    // 1.0.0 ABI: kept so programs built against libserial.so.1 still load.
+    // The 1.0.0 form, without "exclusive": kept for source compatibility.
     SerialPort::SerialPort(const std::string&   fileName,
                            const BaudRate&      baudRate,
                            const CharacterSize& characterSize,
@@ -595,7 +595,7 @@ namespace LibSerial
 
     SerialPort::~SerialPort() noexcept = default ;
 
-    // 1.0.0 ABI: kept so programs built against libserial.so.1 still load.
+    // The 1.0.0 form, without "exclusive": kept for source compatibility.
     void
     SerialPort::Open(const std::string& fileName,
                      const std::ios_base::openmode& openMode)

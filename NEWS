@@ -1,3 +1,37 @@
+LibSerial 2.0.0 (unreleased)
+============================
+
+A major release: programs built against 1.x must be recompiled, and
+building LibSerial needs a C++20 compiler. Numbers in parentheses are
+GitHub pull requests and issues at https://github.com/crayzeewulf/libserial.
+
+Compatibility
+-------------
+* The shared library is now libserial.so.2. Programs built against any
+  1.x release (libserial.so.1) must be recompiled.
+* The query methods IsDataAvailable(), GetCTS(), GetDSR(),
+  GetNumberOfBytesAvailable() and GetModemControlLine() of SerialPort and
+  SerialStreamBuf (as applicable), and SerialStream::IsOpen(), are now
+  const, so they can be called through a const reference. Source code that
+  calls them does not need to change, but their symbols differ from 1.x
+  (#213).
+* Building LibSerial needs a C++20 compiler: GCC 11 or Clang 10 or later,
+  and CMake 3.12 or later (3.16 to build the tests). An older Clang may not
+  parse the C++20 headers of a newer GCC's standard library, so use a Clang
+  at least as new as the libstdc++ it builds against, or libc++ (#213).
+* Programs using LibSerial are not affected by the move to C++20: its
+  headers still compile as any standard from C++11 on. They no longer use
+  std::result_of, which C++20 removed (#213).
+
+Build and tooling
+-----------------
+* CMake now requires the C++ standard it asks for. The setting
+  CMAKE_CXX_STANDARD_REQUIRED was misspelled, so it was never enforced
+  (#213).
+* The bundled AX_CXX_COMPILE_STDCXX macro is updated so Autotools can
+  check for C++20. The Python bindings are built with the project's
+  standard, so they are now compiled as C++20 too (#213).
+
 LibSerial 1.1.1 (2026-12-03)
 ============================
 
