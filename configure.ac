@@ -65,6 +65,7 @@ if test "x${with_python3}" != "xno"; then
 		fi
 		AC_MSG_RESULT([${build_python}])
 		PYTHON_EXT_SUFFIX=`${PYTHON} -c "import sysconfig; print(sysconfig.get_config_var('EXT_SUFFIX'))"`
+		PYTHON_INCLUDES=`${PYTHON} -c "import sysconfig; paths = sysconfig.get_paths(); print(' '.join('-I' + d for d in dict.fromkeys((paths@<:@'include'@:>@, paths@<:@'platinclude'@:>@))))"`
 		dnl Install into the site-packages (or dist-packages) directory
 		dnl under the prefix that $PYTHON searches; see
 		dnl sip/python_install_dir.py. Override it with
@@ -99,28 +100,6 @@ if test "x${build_python}" = "xyes"; then
 	AC_LANG_POP([C++])
 fi
 AC_SUBST([SIP_DISABLED_FEATURES])
-dnl The Autotools-built module links to the shared libserial, so give it a
-dnl runtime search path to the installed library unless that is in a system
-dnl library directory the dynamic linker searches anyway. The path is fixed
-dnl here, so it does not follow a prefix or libdir passed to "make install".
-SIP_EXTRA_LINK_ARGS=
-if test "x${build_python}" = "xyes"; then
-	libserial_save_prefix="${prefix}"
-	libserial_save_exec_prefix="${exec_prefix}"
-	test "x${prefix}" = "xNONE" && prefix="${ac_default_prefix}"
-	test "x${exec_prefix}" = "xNONE" && exec_prefix="${prefix}"
-	libserial_libdir="${libdir}"
-	while echo "${libserial_libdir}" | grep '\$' >/dev/null; do
-		eval libserial_libdir="${libserial_libdir}"
-	done
-	prefix="${libserial_save_prefix}"
-	exec_prefix="${libserial_save_exec_prefix}"
-	case "${libserial_libdir}" in
-	/lib | /lib64 | /usr/lib | /usr/lib64 | /usr/lib/*-*-*) ;;
-	*) SIP_EXTRA_LINK_ARGS="\"-Wl,-rpath,${libserial_libdir}\"" ;;
-	esac
-fi
-AC_SUBST([SIP_EXTRA_LINK_ARGS])
 dnl See abi-version in sip/pyproject.toml.in.
 SIP_ABI_VERSION_SETTING=
 if test "x${build_python}" = "xyes"; then
@@ -132,6 +111,7 @@ AC_SUBST([SIP_ABI_VERSION_SETTING])
 AS_CASE([$host_os], [darwin*], [SIP_PLATFORM_TAG=macOS], [SIP_PLATFORM_TAG=Linux])
 AC_SUBST([SIP_PLATFORM_TAG])
 AC_SUBST([PYTHON_EXT_SUFFIX])
+AC_SUBST([PYTHON_INCLUDES])
 
 AC_ARG_ENABLE([tests],
 	AS_HELP_STRING([--disable-tests], [Disable tests]),

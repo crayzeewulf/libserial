@@ -45,8 +45,6 @@ if (LIBSERIAL_SIP_VERSION VERSION_LESS 6.10)
 else()
   set(SIP_ABI_VERSION_SETTING "")
 endif()
-# The module links LibSerial statically, so it needs no runtime search path.
-set(SIP_EXTRA_LINK_ARGS "")
 
 set(LIBSERIAL_SIP_PROJECT_DIR ${CMAKE_CURRENT_BINARY_DIR}/sip-project)
 set(LIBSERIAL_SIP_BUILD_DIR ${CMAKE_CURRENT_BINARY_DIR}/sip-generated)
