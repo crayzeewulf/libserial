@@ -28,7 +28,7 @@ If you are a developer and would like to make use of the latest code, you will
 need to have a few packages installed to build LibSerial: a C++ compiler with
 C++17 support, autotools, cmake, doxygen, sphinx, pkg-config, and Google Test
 (gtest). The optional Python bindings also need the Python 3 development files
-and SIP 6. The following commands should install the required packages for
+and SIP 6.8.1 or later. The following commands should install the required packages for
 Debian/Ubuntu users:
 
 ```sh
@@ -66,9 +66,9 @@ cmake -DCMAKE_INSTALL_PREFIX=/usr ..
 ### Python Bindings
 
 The `sip` directory holds Python bindings generated with SIP 6. Both build
-systems build them when SIP 6 is installed for Python 3 (the
+systems build them when SIP 6.8.1 or later is installed for Python 3 (the
 `python3-sipbuild` package on Debian 13 and Ubuntu 24.04 or later, or
-`pip install 'sip>=6,<7'`) and skip them otherwise. Pass
+`pip install 'sip>=6.8.1,<7'`) and skip them otherwise. Pass
 `-DLIBSERIAL_PYTHON_ENABLE=ON` to CMake, or `--with-python3` to `configure`,
 to make a missing SIP an error, or `OFF` / `--without-python3` to skip them.
 The module is installed into the `site-packages` (on Debian and Ubuntu,

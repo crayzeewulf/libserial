@@ -4,14 +4,16 @@
 #
 # - CMake runs "sip-build --no-compile" to generate the C++ sources and then
 #   compiles them itself, so it only uses the [tool.sip.project] settings and
-#   "tags" and "exceptions" below.
+#   "tags", "exceptions" and "disabled-features" below.
 # - Autotools runs "sip-install", which compiles the module with setuptools
 #   and links it to the libtool-built shared library.
 
 [build-system]
-requires = ["sip >=6, <7"]
+requires = ["sip >=6.8.1, <7"]
 build-backend = "sipbuild.api"
 
+# SIP 6.8 is the first version that reads the metadata from [project], and
+# 6.8.1 the first that can generate code for ABI 13.1 (see abi-version).
 [project]
 name = "libserial"
 version = "@PACKAGE_VERSION@"
@@ -19,6 +21,14 @@ description = "Python bindings for LibSerial"
 
 [tool.sip.project]
 sip-files-dir = "@abs_srcdir@"
+# The generated code needs ABI 13.1 or later, the first with
+# sipNextExceptionHandler(): without it, SIP raises the /Default/ exception
+# for every C++ exception, and SerialPort.sip calls it directly. SIP 6.8 and
+# 6.9 generate code for ABI 13.0 unless told otherwise, so CMake and
+# configure set abi-version = "13.1" for them (they still embed their newest
+# sip module). Later versions default to their newest ABI and would embed
+# the sources of exactly the ABI given here, so it is left unset for them.
+@SIP_ABI_VERSION_SETTING@
 
 [tool.sip.bindings.libserial]
 # Catch C++ exceptions and raise the Python exceptions in exceptions.sip.
@@ -30,4 +40,6 @@ disabled-features = [@SIP_DISABLED_FEATURES@]
 include-dirs = ["@abs_top_srcdir@/src"]
 library-dirs = ["@abs_top_builddir@/src/.libs"]
 libraries = ["serial"]
+# A runtime search path to the installed libserial, set by configure.
+extra-link-args = [@SIP_EXTRA_LINK_ARGS@]
 extra-compile-args = ["-std=c++17"]

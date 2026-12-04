@@ -39,6 +39,15 @@ else()
   set(SIP_DISABLED_FEATURES "\"BAUD_ABOVE_2000000\"")
 endif()
 
+# See abi-version in pyproject.toml.in.
+if (LIBSERIAL_SIP_VERSION VERSION_LESS 6.10)
+  set(SIP_ABI_VERSION_SETTING "abi-version = \"13.1\"")
+else()
+  set(SIP_ABI_VERSION_SETTING "")
+endif()
+# The module links LibSerial statically, so it needs no runtime search path.
+set(SIP_EXTRA_LINK_ARGS "")
+
 set(LIBSERIAL_SIP_PROJECT_DIR ${CMAKE_CURRENT_BINARY_DIR}/sip-project)
 set(LIBSERIAL_SIP_BUILD_DIR ${CMAKE_CURRENT_BINARY_DIR}/sip-generated)
 configure_file(pyproject.toml.in ${LIBSERIAL_SIP_PROJECT_DIR}/pyproject.toml @ONLY)

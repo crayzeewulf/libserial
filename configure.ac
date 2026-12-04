@@ -47,19 +47,20 @@ dnl Checks for typedefs, structures, and compiler characteristics.
 AC_C_CONST
 AC_C_INLINE
 
-dnl The Python bindings need SIP 6 (the sipbuild module) for $PYTHON. By
+dnl The Python bindings need SIP 6.8.1 or later (the sipbuild module) for
+dnl $PYTHON. By
 dnl default they are built only if it is found; --with-python3 makes a missing
 dnl SIP an error and --without-python3 skips the check.
 AC_ARG_WITH([python3],
 	AS_HELP_STRING([--with-python3],
-		[Build the Python bindings, which need SIP 6 @<:@default=check@:>@]),
+		[Build the Python bindings, which need SIP 6.8.1 or later @<:@default=check@:>@]),
 	[], [with_python3=check])
 build_python=no
 if test "x${with_python3}" != "xno"; then
 	AM_PATH_PYTHON([3.8], [], [PYTHON=no])
 	if test "x${PYTHON}" != "xno"; then
-		AC_MSG_CHECKING([for SIP 6 for ${PYTHON}])
-		if ${PYTHON} -c "import sipbuild, sys; sys.exit(not sipbuild.SIP_VERSION_STR.startswith('6.'))" 2>/dev/null; then
+		AC_MSG_CHECKING([for SIP 6.8.1 or later for ${PYTHON}])
+		if ${PYTHON} -c "import sipbuild, sys; sys.exit(not 0x060801 <= sipbuild.SIP_VERSION < 0x070000)" 2>/dev/null; then
 			build_python=yes
 		fi
 		AC_MSG_RESULT([${build_python}])
@@ -76,9 +77,9 @@ if test "x${with_python3}" != "xno"; then
 	fi
 	if test "x${build_python}" = "xno"; then
 		if test "x${with_python3}" = "xyes"; then
-			AC_MSG_ERROR([The Python bindings need Python 3 with SIP 6 (pip install 'sip>=6,<7').])
+			AC_MSG_ERROR([The Python bindings need Python 3 with SIP 6.8.1 or later (pip install 'sip>=6.8.1,<7').])
 		fi
-		AC_MSG_WARN([SIP 6 not found for Python 3: not building the Python bindings.])
+		AC_MSG_WARN([SIP 6.8.1 or later not found for Python 3: not building the Python bindings.])
 	fi
 fi
 AM_CONDITIONAL([PYTHON], [test "${build_python}" = "yes"])
@@ -98,6 +99,36 @@ if test "x${build_python}" = "xyes"; then
 	AC_LANG_POP([C++])
 fi
 AC_SUBST([SIP_DISABLED_FEATURES])
+dnl The Autotools-built module links to the shared libserial, so give it a
+dnl runtime search path to the installed library unless that is in a system
+dnl library directory the dynamic linker searches anyway. The path is fixed
+dnl here, so it does not follow a prefix or libdir passed to "make install".
+SIP_EXTRA_LINK_ARGS=
+if test "x${build_python}" = "xyes"; then
+	libserial_save_prefix="${prefix}"
+	libserial_save_exec_prefix="${exec_prefix}"
+	test "x${prefix}" = "xNONE" && prefix="${ac_default_prefix}"
+	test "x${exec_prefix}" = "xNONE" && exec_prefix="${prefix}"
+	libserial_libdir="${libdir}"
+	while echo "${libserial_libdir}" | grep '\$' >/dev/null; do
+		eval libserial_libdir="${libserial_libdir}"
+	done
+	prefix="${libserial_save_prefix}"
+	exec_prefix="${libserial_save_exec_prefix}"
+	case "${libserial_libdir}" in
+	/lib | /lib64 | /usr/lib | /usr/lib64 | /usr/lib/*-*-*) ;;
+	*) SIP_EXTRA_LINK_ARGS="\"-Wl,-rpath,${libserial_libdir}\"" ;;
+	esac
+fi
+AC_SUBST([SIP_EXTRA_LINK_ARGS])
+dnl See abi-version in sip/pyproject.toml.in.
+SIP_ABI_VERSION_SETTING=
+if test "x${build_python}" = "xyes"; then
+	if ${PYTHON} -c "import sipbuild, sys; sys.exit(sipbuild.SIP_VERSION >= 0x060a00)"; then
+		SIP_ABI_VERSION_SETTING='abi-version = "13.1"'
+	fi
+fi
+AC_SUBST([SIP_ABI_VERSION_SETTING])
 AS_CASE([$host_os], [darwin*], [SIP_PLATFORM_TAG=macOS], [SIP_PLATFORM_TAG=Linux])
 AC_SUBST([SIP_PLATFORM_TAG])
 AC_SUBST([PYTHON_EXT_SUFFIX])
