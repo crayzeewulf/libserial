@@ -7,20 +7,34 @@ Runs until Ctrl-C, or for --count cycles.
 """
 import argparse
 import logging
+import sys
 import time
 
 import libserial
 
 
+SETTLE_TIME = 0.05  # Seconds for the peer's input lines to follow.
+
+
+class LineMismatch(Exception):
+    """A control line did not have the expected state."""
+
+
+def expect_line(name, actual, expected):
+    # Not an assert statement: "python -O" would remove the check.
+    if actual != expected:
+        raise LineMismatch("{} is {:d}, expected {:d}".format(name, actual, expected))
+
+
 def check(port, peer, rts, dtr):
     port.SetRTS(rts)
     port.SetDTR(dtr)
-    assert port.GetRTS() == rts
-    assert port.GetDTR() == dtr
+    expect_line("RTS", port.GetRTS(), rts)
+    expect_line("DTR", port.GetDTR(), dtr)
     if peer is not None:
-        time.sleep(0.05)  # Let the lines settle.
-        assert peer.GetCTS() == rts, "CTS on the peer does not follow RTS"
-        assert peer.GetDSR() == dtr, "DSR on the peer does not follow DTR"
+        time.sleep(SETTLE_TIME)
+        expect_line("CTS on the peer", peer.GetCTS(), rts)
+        expect_line("DSR on the peer", peer.GetDSR(), dtr)
     logging.info("RTS=%d DTR=%d: OK", rts, dtr)
 
 
@@ -53,6 +67,9 @@ def main():
             cycle += 1
     except KeyboardInterrupt:
         pass
+    except LineMismatch as error:
+        logging.error("%s", error)
+        return 1
     finally:
         serial_port.Close()
         if peer is not None:
@@ -60,4 +77,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

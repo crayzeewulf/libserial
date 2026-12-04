@@ -16,6 +16,8 @@
 # example libserial.cpython-312-x86_64-linux-gnu.so, linked to the
 # libtool-built libserial.la. libtool gives the installed module a runtime
 # search path to $(libdir) when that is not a system library directory.
+# (The CMake build links LibSerial statically instead; libtool's static
+# objects are not position-independent, so they cannot go into a module.)
 
 SIPFILES = \
 	$(srcdir)/SerialPort.sip \
@@ -73,9 +75,11 @@ install-exec-local: libserial.la
 	$(LIBTOOL) $(AM_LIBTOOLFLAGS) $(LIBTOOLFLAGS) --mode=install \
 	  $(INSTALL) libserial.la $(DESTDIR)$(pyexecdir)
 	rm -f $(DESTDIR)$(pyexecdir)/libserial.la
+	$(INSTALL_DATA) sip-build/libserial/libserial.pyi $(DESTDIR)$(pyexecdir)
 
 uninstall-local:
-	rm -f $(DESTDIR)$(pyexecdir)/libserial$(PYTHON_EXT_SUFFIX)
+	rm -f $(DESTDIR)$(pyexecdir)/libserial$(PYTHON_EXT_SUFFIX) \
+	  $(DESTDIR)$(pyexecdir)/libserial.pyi
 
 # Exercises the module against a pseudoterminal; no serial hardware needed.
 check-local: libserial.la

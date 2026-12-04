@@ -5,8 +5,8 @@
 //   LibSerial::OpenFailed     -> libserial.OpenFailed     (OSError)
 //   LibSerial::ReadTimeout    -> libserial.ReadTimeout    (TimeoutError)
 //   std::invalid_argument     -> ValueError
-//   std::system_error, std::runtime_error, any other std::exception
-//                             -> RuntimeError
+//   std::bad_alloc            -> MemoryError
+//   any other std::exception  -> RuntimeError
 
 %Exception LibSerial::NotOpen(SIP_RuntimeError) /PyName=NotOpen/
 {
@@ -61,6 +61,7 @@
 {
 %TypeHeaderCode
 #include <exception>
+#include <new>
 #include <stdexcept>
 %End
 %RaiseCode
@@ -68,6 +69,10 @@
     if (dynamic_cast<const std::invalid_argument*>(&sipExceptionRef) != nullptr)
     {
         PyErr_SetString(PyExc_ValueError, sipExceptionRef.what());
+    }
+    else if (dynamic_cast<const std::bad_alloc*>(&sipExceptionRef) != nullptr)
+    {
+        PyErr_NoMemory();
     }
     else
     {

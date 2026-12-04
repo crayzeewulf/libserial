@@ -5,14 +5,17 @@ Each test opens a SerialPort on the slave side of a pseudoterminal and talks
 to it through the master side. Run it with the directory that holds the
 built module on PYTHONPATH, for example:
 
-    PYTHONPATH=build/sip python3 sip/test_libserial.py
+    PYTHONPATH=build/sip python3 sip/test_libserial.py       (CMake)
+    PYTHONPATH=build/sip/.libs python3 sip/test_libserial.py (Autotools)
 
-or with "ctest -R PythonBindings" in a CMake build directory.
+or with "ctest -R PythonBindings" (CMake) or "make check" (Autotools) in
+the build directory.
 """
 
 import os
 import select
 import sys
+import threading
 import time
 import tty
 import unittest
@@ -89,6 +92,13 @@ class OpenCloseTests(PseudoterminalTestCase):
         self.assertEqual(port.GetStopBits(), libserial.StopBits.STOP_BITS_2)
         port.Close()
 
+    def test_constructor_exclusive_keyword(self):
+        self.port.Close()
+        port = libserial.SerialPort(self.slave_name, exclusive=False)
+        self.assertTrue(port.IsOpen())
+        self.assertEqual(port.GetBaudRate(), libserial.BaudRate.BAUD_DEFAULT)
+        port.Close()
+
     def test_open_file_descriptor(self):
         self.port.Close()
         fd = os.open(self.slave_name, os.O_RDWR | os.O_NOCTTY)
@@ -132,6 +142,24 @@ class ExceptionTests(PseudoterminalTestCase):
         with self.assertRaises(libserial.ReadTimeout):
             self.port.ReadLine(msTimeout=50)
 
+    def test_invalid_argument_is_value_error(self):
+        # LibSerial throws std::invalid_argument for an unknown modem line.
+        with self.assertRaises(ValueError):
+            self.port.SetModemControlLine(9999, True)
+
+    def test_other_errors_are_runtime_errors(self):
+        # tcsetattr() rejects BAUD_INVALID, which LibSerial reports with a
+        # plain std::runtime_error.
+        with self.assertRaises(RuntimeError) as context:
+            self.port.SetBaudRate(libserial.BaudRate.BAUD_INVALID)
+        self.assertNotIsInstance(context.exception, libserial.NotOpen)
+
+    @unittest.skipUnless(sys.maxsize > 2**62, "needs a 64-bit size_t")
+    def test_allocation_failure_is_memory_error(self):
+        # Reading 2**62 bytes needs a buffer larger than the address space.
+        with self.assertRaises(MemoryError):
+            self.port.Read(2**62, 1)
+
     def test_wrong_argument_type(self):
         with self.assertRaises(TypeError):
             self.port.SetBaudRate(9600)
@@ -158,6 +186,14 @@ class SettingsTests(PseudoterminalTestCase):
         self.assertEqual(libserial.StopBits.STOP_BITS_DEFAULT, libserial.StopBits.STOP_BITS_1)
 
     def test_default_parameters(self):
+        # Opening the port already applies the defaults, so change some
+        # settings first; otherwise the test passes even if the call does
+        # nothing.
+        self.port.SetBaudRate(libserial.BaudRate.BAUD_9600)
+        self.port.SetFlowControl(libserial.FlowControl.FLOW_CONTROL_SOFTWARE)
+        self.port.SetStopBits(libserial.StopBits.STOP_BITS_2)
+        self.assertEqual(self.port.GetBaudRate(), libserial.BaudRate.BAUD_9600)
+
         self.port.SetDefaultSerialPortParameters()
         self.assertEqual(self.port.GetBaudRate(), libserial.BaudRate.BAUD_DEFAULT)
         self.assertEqual(self.port.GetCharacterSize(), libserial.CharacterSize.CHAR_SIZE_DEFAULT)
@@ -210,9 +246,9 @@ class ReadWriteTests(PseudoterminalTestCase):
 
     def test_write_byte(self):
         self.port.WriteByte(0x41)
-        self.port.WriteByte(0xFF)
+        self.port.WriteByte(byte=0xFF)
         self.assertEqual(self.read_master(2), b"A\xff")
-        with self.assertRaises((OverflowError, TypeError, ValueError)):
+        with self.assertRaises(OverflowError):
             self.port.WriteByte(256)
 
     def test_read_bytes(self):
@@ -236,6 +272,16 @@ class ReadWriteTests(PseudoterminalTestCase):
         os.write(self.master, b"first line\nsecond;")
         self.assertEqual(self.port.ReadLine(msTimeout=1000), "first line\n")
         self.assertEqual(self.port.ReadLine(";", 1000), "second;")
+
+    def test_blocking_read_releases_the_gil(self):
+        # The writer thread can only run while ReadByte() waits if the GIL
+        # is released; otherwise the read times out.
+        writer = threading.Timer(0.2, os.write, (self.master, b"q"))
+        writer.start()
+        try:
+            self.assertEqual(self.port.ReadByte(5000), ord("q"))
+        finally:
+            writer.join()
 
     def test_data_available(self):
         self.assertFalse(self.port.IsDataAvailable())

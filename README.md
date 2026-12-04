@@ -28,8 +28,8 @@ If you are a developer and would like to make use of the latest code, you will
 need to have a few packages installed to build LibSerial: a C++ compiler with
 C++17 support, autotools, cmake, doxygen, sphinx, pkg-config, and Google Test
 (gtest). The optional Python bindings also need the Python 3 development files
-and SIP 6.8.1 or later. The following commands should install the required packages for
-Debian/Ubuntu users:
+and SIP 6.8.1 or later. The following commands should install the required
+packages for Debian/Ubuntu users:
 
 ```sh
 sudo apt update
@@ -66,14 +66,15 @@ cmake -DCMAKE_INSTALL_PREFIX=/usr ..
 ### Python Bindings
 
 The `sip` directory holds Python bindings generated with SIP 6. Both build
-systems build them when SIP 6.8.1 or later is installed for Python 3 (the
-`python3-sipbuild` package on Debian 13 and Ubuntu 24.04 or later, or
-`pip install 'sip>=6.8.1,<7'`) and skip them otherwise. Pass
-`-DLIBSERIAL_PYTHON_ENABLE=ON` to CMake, or `--with-python3` to `configure`,
-to make a missing SIP an error, or `OFF` / `--without-python3` to skip them.
-The module is installed into the `site-packages` (on Debian and Ubuntu,
-`dist-packages`) directory under the installation prefix that Python
-searches, and is imported as `libserial`:
+systems build them when Python 3's development files (`Python.h`) and SIP
+6.8.1 or later are installed for Python 3 (the `python3-dev` and
+`python3-sipbuild` packages on Debian 13 and Ubuntu 24.04 or later, or
+`pip install 'sip>=6.8.1,<7'`) and skip them otherwise. CMake also needs to
+be version 3.18 or later. Pass `-DLIBSERIAL_PYTHON_ENABLE=ON` to CMake, or
+`--with-python3` to `configure`, to make a missing requirement an error, or
+`OFF` / `--without-python3` to skip them.
+
+The module is imported as `libserial`:
 
 ```python
 import libserial
@@ -83,7 +84,21 @@ port.Write(b"hello\n")
 print(port.ReadLine(msTimeout=1000))
 ```
 
-`sip/test_libserial.py` tests the bindings against a pseudoterminal, and
+It is installed, with a `libserial.pyi` type stub, into the `site-packages`
+(on Debian and Ubuntu, `dist-packages`) directory under the installation
+prefix that Python searches. If Python searches no such directory under the
+prefix, it goes into `lib/pythonX.Y/site-packages` there, which then has to be
+added to `PYTHONPATH`. To install it elsewhere, pass
+`-DLIBSERIAL_PYTHON_INSTALL_DIR=DIR` to CMake (relative to the prefix) or run
+`make install pyexecdir=DIR`.
+
+The CMake build links LibSerial into the module statically. The Autotools
+build links the module to the shared `libserial.so`, so the two must be
+installed together; outside the system library directories the module finds
+it through a runtime search path.
+
+`sip/test_libserial.py` tests the bindings against a pseudoterminal and runs
+with `ctest -R PythonBindings` (CMake) or `make check` (Autotools).
 `sip/send_test.py`, `sip/recv_test.py` and `sip/test_control_lines.py` are
 examples for real ports.
 

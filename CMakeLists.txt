@@ -41,33 +41,56 @@ option(LIBSERIAL_ENABLE_TESTING "Enables building unit tests" ${LIBSERIAL_IS_TOP
 option(LIBSERIAL_BUILD_EXAMPLES "Enables building example programs" ${LIBSERIAL_IS_TOP_LEVEL})
 #
 # The Python bindings (see sip/CMakeLists.txt) need CMake 3.18 or later and a
-# Python 3 with its development files and SIP 6.8.1 or later (the sipbuild module, from
-# "pip install sip" or a package such as python3-sipbuild). They are built by
-# default only when LibSerial is the top-level project and all of these are
-# found. Turning them on explicitly makes a missing requirement an error.
+# Python 3 with its development files and SIP 6.8.1 or later (the sipbuild
+# module, from "pip install sip" or a package such as python3-sipbuild). They
+# are built by default only when LibSerial is the top-level project and all of
+# these are found. Turning them on explicitly makes a missing requirement an
+# error.
 #
+set(LIBSERIAL_SIP_MIN_VERSION 6.8.1)
+set(LIBSERIAL_SIP_REQUIREMENT "SIP ${LIBSERIAL_SIP_MIN_VERSION} or later")
+
+# Sets LIBSERIAL_SIP_VERSION to the version of SIP that Python3_EXECUTABLE
+# imports (empty if none) and LIBSERIAL_SIP_FOUND to whether it is a SIP 6
+# release no older than LIBSERIAL_SIP_MIN_VERSION.
+function(libserial_find_sip)
+  execute_process(
+    COMMAND ${Python3_EXECUTABLE} -c "import sipbuild; print(sipbuild.SIP_VERSION_STR)"
+    RESULT_VARIABLE result
+    OUTPUT_VARIABLE version
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET)
+  if (NOT result EQUAL 0)
+    set(version "")
+  endif()
+  if (version AND version VERSION_GREATER_EQUAL LIBSERIAL_SIP_MIN_VERSION
+      AND version VERSION_LESS 7)
+    set(LIBSERIAL_SIP_FOUND TRUE PARENT_SCOPE)
+  else()
+    set(LIBSERIAL_SIP_FOUND FALSE PARENT_SCOPE)
+  endif()
+  set(LIBSERIAL_SIP_VERSION "${version}" PARENT_SCOPE)
+endfunction()
+
 set(LIBSERIAL_PYTHON_DEFAULT OFF)
-if (LIBSERIAL_IS_TOP_LEVEL AND NOT CMAKE_VERSION VERSION_LESS 3.18
-    AND NOT DEFINED LIBSERIAL_PYTHON_ENABLE)
-  find_package(Python3 COMPONENTS Interpreter Development.Module QUIET)
-  if (Python3_FOUND)
-    execute_process(
-      COMMAND ${Python3_EXECUTABLE} -c "import sipbuild; print(sipbuild.SIP_VERSION_STR)"
-      RESULT_VARIABLE LIBSERIAL_SIP_RESULT
-      OUTPUT_VARIABLE LIBSERIAL_SIP_VERSION
-      OUTPUT_STRIP_TRAILING_WHITESPACE
-      ERROR_QUIET)
-    if (LIBSERIAL_SIP_RESULT EQUAL 0
-        AND LIBSERIAL_SIP_VERSION VERSION_GREATER_EQUAL 6.8.1
-        AND LIBSERIAL_SIP_VERSION VERSION_LESS 7)
-      set(LIBSERIAL_PYTHON_DEFAULT ON)
+if (LIBSERIAL_IS_TOP_LEVEL AND NOT DEFINED LIBSERIAL_PYTHON_ENABLE)
+  if (CMAKE_VERSION VERSION_LESS 3.18)
+    message(STATUS "The Python bindings need CMake 3.18 or later: not building them")
+  else()
+    find_package(Python3 COMPONENTS Interpreter Development.Module QUIET)
+    if (Python3_FOUND)
+      libserial_find_sip()
+      set(LIBSERIAL_PYTHON_DEFAULT ${LIBSERIAL_SIP_FOUND})
+    endif()
+    if (NOT LIBSERIAL_PYTHON_DEFAULT)
+      message(STATUS "Python 3 development files or ${LIBSERIAL_SIP_REQUIREMENT} "
+                     "not found: not building the Python bindings")
     endif()
   endif()
-  if (NOT LIBSERIAL_PYTHON_DEFAULT)
-    message(STATUS "SIP 6.8.1 or later not found for Python 3: not building the Python bindings")
-  endif()
 endif()
-option(LIBSERIAL_PYTHON_ENABLE "Enables building the Python bindings (needs SIP 6.8.1 or later)" ${LIBSERIAL_PYTHON_DEFAULT})
+option(LIBSERIAL_PYTHON_ENABLE
+       "Enables building the Python bindings (needs ${LIBSERIAL_SIP_REQUIREMENT})"
+       ${LIBSERIAL_PYTHON_DEFAULT})
 option(LIBSERIAL_BUILD_DOCS "Build the Doxygen docs" ${LIBSERIAL_IS_TOP_LEVEL})
 
 #
@@ -118,19 +141,13 @@ if (LIBSERIAL_PYTHON_ENABLE)
                         "Set LIBSERIAL_PYTHON_ENABLE to OFF to build without them.")
   endif()
   find_package(Python3 COMPONENTS Interpreter Development.Module REQUIRED)
-  execute_process(
-    COMMAND ${Python3_EXECUTABLE} -c "import sipbuild; print(sipbuild.SIP_VERSION_STR)"
-    RESULT_VARIABLE LIBSERIAL_SIP_RESULT
-    OUTPUT_VARIABLE LIBSERIAL_SIP_VERSION
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-    ERROR_QUIET)
-  if (NOT LIBSERIAL_SIP_RESULT EQUAL 0
-      OR LIBSERIAL_SIP_VERSION VERSION_LESS 6.8.1
-      OR NOT LIBSERIAL_SIP_VERSION VERSION_LESS 7)
-    message(FATAL_ERROR "The Python bindings need SIP 6.8.1 or later (the sipbuild "
-                        "module) for ${Python3_EXECUTABLE}. Install it, for example with "
-                        "\"pip install 'sip>=6.8.1,<7'\", or set LIBSERIAL_PYTHON_ENABLE "
-                        "to OFF to build without the bindings.")
+  libserial_find_sip()
+  if (NOT LIBSERIAL_SIP_FOUND)
+    message(FATAL_ERROR "The Python bindings need ${LIBSERIAL_SIP_REQUIREMENT} "
+                        "(the sipbuild module) for ${Python3_EXECUTABLE}. Install "
+                        "it, for example with \"pip install 'sip>=${LIBSERIAL_SIP_MIN_VERSION},<7'\", "
+                        "or set LIBSERIAL_PYTHON_ENABLE to OFF to build without "
+                        "the bindings.")
   endif()
   message(STATUS "Building the Python bindings with SIP ${LIBSERIAL_SIP_VERSION}")
 endif()
