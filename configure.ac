@@ -1,5 +1,5 @@
 dnl Indicate the package name and the version to automake
-AC_INIT([libserial], [1.1.0])
+AC_INIT([libserial], [1.1.1])
 
 dnl Indicate the configuration revision number
 AC_REVISION($Revision: 1.15 $)

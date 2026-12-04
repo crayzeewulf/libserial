@@ -87,8 +87,8 @@ print(port.ReadLine(msTimeout=1000))
 It is installed, with a `libserial.pyi` type stub, into the `site-packages`
 (on Debian and Ubuntu, `dist-packages`) directory under the installation
 prefix that Python searches. If Python searches no such directory under the
-prefix, it goes into `lib/pythonX.Y/site-packages` there, which then has to be
-added to `PYTHONPATH`. To install it elsewhere, pass
+prefix, it goes into `lib/pythonX.Y/site-packages` (`lib64` on some systems)
+there, which then has to be added to `PYTHONPATH`. To install it elsewhere, pass
 `-DLIBSERIAL_PYTHON_INSTALL_DIR=DIR` to CMake (relative to the prefix) or run
 `make install pyexecdir=DIR`.
 
