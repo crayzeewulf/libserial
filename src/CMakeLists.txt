@@ -22,7 +22,8 @@ target_link_libraries(libserial_static Threads::Threads)
 # "-I/usr/include/libserial").
 #
 install(DIRECTORY libserial
-        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+        FILES_MATCHING PATTERN "*.h")
 
 #
 # The static library is always built as it is needed for unit tests but it is

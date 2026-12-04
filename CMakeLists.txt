@@ -21,7 +21,7 @@ endif()
 # - https://cmake.org/cmake/help/latest/prop_tgt/SOVERSION.html
 # - https://cmake.org/cmake/help/latest/prop_tgt/VERSION.html
 #
-PROJECT(LibSerial LANGUAGES C CXX VERSION 1.1.0)
+PROJECT(LibSerial LANGUAGES C CXX VERSION 1.1.1)
 
 #
 # Build the tests, examples, Python bindings and docs by default only when
@@ -77,7 +77,7 @@ if (LIBSERIAL_IS_TOP_LEVEL AND NOT DEFINED LIBSERIAL_PYTHON_ENABLE)
   if (CMAKE_VERSION VERSION_LESS 3.18)
     message(STATUS "The Python bindings need CMake 3.18 or later: not building them")
   else()
-    find_package(Python3 COMPONENTS Interpreter Development.Module QUIET)
+    find_package(Python3 3.8 COMPONENTS Interpreter Development.Module QUIET)
     if (Python3_FOUND)
       libserial_find_sip()
       set(LIBSERIAL_PYTHON_DEFAULT ${LIBSERIAL_SIP_FOUND})
@@ -140,7 +140,7 @@ if (LIBSERIAL_PYTHON_ENABLE)
     message(FATAL_ERROR "The Python bindings need CMake 3.18 or later. "
                         "Set LIBSERIAL_PYTHON_ENABLE to OFF to build without them.")
   endif()
-  find_package(Python3 COMPONENTS Interpreter Development.Module REQUIRED)
+  find_package(Python3 3.8 COMPONENTS Interpreter Development.Module REQUIRED)
   libserial_find_sip()
   if (NOT LIBSERIAL_SIP_FOUND)
     message(FATAL_ERROR "The Python bindings need ${LIBSERIAL_SIP_REQUIREMENT} "

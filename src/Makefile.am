@@ -20,5 +20,6 @@ libserialinclude_HEADERS = \
 
 # libtool current:revision:age. 1.1.0 adds interfaces and keeps every one
 # that 1.0.0 exported, so current and age are both bumped: the library stays
-# libserial.so.1, matching SOVERSION in src/CMakeLists.txt.
-libserial_la_LDFLAGS = -version-info 2:0:1
+# libserial.so.1, matching SOVERSION in src/CMakeLists.txt. 1.1.1 changes no
+# interface, so only revision is bumped (libserial.so.1.1.1, as with CMake).
+libserial_la_LDFLAGS = -version-info 2:1:1
