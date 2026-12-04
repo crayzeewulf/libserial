@@ -1,49 +1,46 @@
+# Python bindings, generated with SIP 6. configure only enters this directory
+# when $(PYTHON) can import sipbuild (see configure.ac).
+#
+# sip-install generates the C++ sources from the .sip files, compiles them
+# with setuptools and links them to the libtool-built libserial.so. The module
+# is staged in staging/ and copied into $(pyexecdir) by "make install".
+
 SIPFILES = \
-	@srcdir@/SerialPort.sip \
-	@srcdir@/SerialPortConstants.sip \
-	@srcdir@/exception.sip \
-	@srcdir@/libserial.sip \
-	@srcdir@/stdexcept.sip \
-	@srcdir@/string.sip \
-	@srcdir@/vector.sip 
+	$(srcdir)/SerialPort.sip \
+	$(srcdir)/SerialPortConstants.sip \
+	$(srcdir)/exceptions.sip \
+	$(srcdir)/libserial.sip \
+	$(srcdir)/types.sip
 
 EXTRA_DIST = \
-	configure.py.in \
+	pyproject.toml.in \
 	recv_test.py \
 	send_test.py \
+	test_control_lines.py \
+	python_install_dir.py \
+	test_libserial.py \
 	$(SIPFILES)
 
-all: libserialmod.so
+all-local: staging.stamp
 
-libserialmod.so: Makefile.sip @top_builddir@/src/libserial.la
-	make -f Makefile.sip
+staging.stamp: pyproject.toml $(SIPFILES) $(top_builddir)/src/libserial.la
+	rm -rf sip-build staging
+	$(PYTHON) -m sipbuild.tools.install --no-distinfo \
+		--build-dir sip-build --target-dir $(abs_builddir)/staging
+	touch $@
 
-Makefile.sip: configure.py $(SIPFILES)
-	python3 ./configure.py
+install-exec-local: staging.stamp
+	$(MKDIR_P) $(DESTDIR)$(pyexecdir)
+	$(INSTALL_PROGRAM) staging/libserial$(PYTHON_EXT_SUFFIX) $(DESTDIR)$(pyexecdir)
 
-clean-local: Makefile.sip
-	make -f Makefile.sip clean
+uninstall-local:
+	rm -f $(DESTDIR)$(pyexecdir)/libserial$(PYTHON_EXT_SUFFIX)
 
-CLEANFILES = \
-	Makefile.sip \
-	libserial.sbf \
-	sipAPIlibserial.h \
-	siplibserialLibSerial.cpp \
-	siplibserialLibSerialBaudRate.cpp \
-	siplibserialLibSerialCharacterSize.cpp \
-	siplibserialLibSerialFlowControl.cpp \
-	siplibserialLibSerialParity.cpp \
-	siplibserialLibSerialStopBits.cpp \
-	siplibserialSerialPort.cpp \
-	siplibserialcmodule.cpp \
-	siplibserialstd.cpp \
-	siplibserialstdexception.cpp \
-	siplibserialstdinvalid_argument.cpp \
-	siplibserialstdios_base \
-	siplibserialstdlogic_error.cpp \
-	siplibserialstdruntime_error.cpp \
-	siplibserialstdstring.cpp \
-	siplibserialstdvector1300.cpp \
-	siplibserialstdvector1800.cpp \
-	siplibserialstdvector1900.cpp \
-	siplibserialstdvector2400.cpp
+# Exercises the module against a pseudoterminal; no serial hardware needed.
+check-local: staging.stamp
+	PYTHONPATH=staging LD_LIBRARY_PATH=$(abs_top_builddir)/src/.libs \
+		DYLD_LIBRARY_PATH=$(abs_top_builddir)/src/.libs \
+		$(PYTHON) $(srcdir)/test_libserial.py
+
+clean-local:
+	rm -rf sip-build staging staging.stamp

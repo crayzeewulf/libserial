@@ -1,0 +1,33 @@
+# Project file for SIP 6 (sip-build), from which the Python bindings are
+# built. CMake (sip/CMakeLists.txt) and Autotools (configure.ac) both
+# configure this template into the build directory:
+#
+# - CMake runs "sip-build --no-compile" to generate the C++ sources and then
+#   compiles them itself, so it only uses the [tool.sip.project] settings and
+#   "tags" and "exceptions" below.
+# - Autotools runs "sip-install", which compiles the module with setuptools
+#   and links it to the libtool-built shared library.
+
+[build-system]
+requires = ["sip >=6, <7"]
+build-backend = "sipbuild.api"
+
+[project]
+name = "libserial"
+version = "@PACKAGE_VERSION@"
+description = "Python bindings for LibSerial"
+
+[tool.sip.project]
+sip-files-dir = "@abs_srcdir@"
+
+[tool.sip.bindings.libserial]
+# Catch C++ exceptions and raise the Python exceptions in exceptions.sip.
+exceptions = true
+# Selects the %Platforms tag (Linux or macOS) used by the .sip files.
+tags = ["@SIP_PLATFORM_TAG@"]
+# BAUD_ABOVE_2000000 is disabled when termios.h has no baud rates above 2000000.
+disabled-features = [@SIP_DISABLED_FEATURES@]
+include-dirs = ["@abs_top_srcdir@/src"]
+library-dirs = ["@abs_top_builddir@/src/.libs"]
+libraries = ["serial"]
+extra-compile-args = ["-std=c++17"]

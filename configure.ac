@@ -47,10 +47,60 @@ dnl Checks for typedefs, structures, and compiler characteristics.
 AC_C_CONST
 AC_C_INLINE
 
+dnl The Python bindings need SIP 6 (the sipbuild module) for $PYTHON. By
+dnl default they are built only if it is found; --with-python3 makes a missing
+dnl SIP an error and --without-python3 skips the check.
 AC_ARG_WITH([python3],
-	AS_HELP_STRING([--without-python3], [Disable Python bindings]),
-	[], [with_python3=yes])
-AM_CONDITIONAL([PYTHON], [test "${with_python3}" != "no"])
+	AS_HELP_STRING([--with-python3],
+		[Build the Python bindings, which need SIP 6 @<:@default=check@:>@]),
+	[], [with_python3=check])
+build_python=no
+if test "x${with_python3}" != "xno"; then
+	AM_PATH_PYTHON([3.8], [], [PYTHON=no])
+	if test "x${PYTHON}" != "xno"; then
+		AC_MSG_CHECKING([for SIP 6 for ${PYTHON}])
+		if ${PYTHON} -c "import sipbuild, sys; sys.exit(not sipbuild.SIP_VERSION_STR.startswith('6.'))" 2>/dev/null; then
+			build_python=yes
+		fi
+		AC_MSG_RESULT([${build_python}])
+		PYTHON_EXT_SUFFIX=`${PYTHON} -c "import sysconfig; print(sysconfig.get_config_var('EXT_SUFFIX'))"`
+		dnl Install into the site-packages (or dist-packages) directory
+		dnl under the prefix that $PYTHON searches; see
+		dnl sip/python_install_dir.py. Override it with
+		dnl "make install pyexecdir=DIR".
+		libserial_prefix="${exec_prefix}"
+		test "x${libserial_prefix}" = "xNONE" && libserial_prefix="${prefix}"
+		test "x${libserial_prefix}" = "xNONE" && libserial_prefix="${ac_default_prefix}"
+		libserial_pydir=`${PYTHON} "${srcdir}/sip/python_install_dir.py" "${libserial_prefix}"`
+		pyexecdir="\${exec_prefix}/${libserial_pydir}"
+	fi
+	if test "x${build_python}" = "xno"; then
+		if test "x${with_python3}" = "xyes"; then
+			AC_MSG_ERROR([The Python bindings need Python 3 with SIP 6 (pip install 'sip>=6,<7').])
+		fi
+		AC_MSG_WARN([SIP 6 not found for Python 3: not building the Python bindings.])
+	fi
+fi
+AM_CONDITIONAL([PYTHON], [test "${build_python}" = "yes"])
+dnl See sip/SerialPortConstants.sip.
+SIP_DISABLED_FEATURES=
+if test "x${build_python}" = "xyes"; then
+	AC_LANG_PUSH([C++])
+	AC_MSG_CHECKING([for baud rates above 2000000])
+	AC_PREPROC_IFELSE([AC_LANG_SOURCE([[
+#include <termios.h>
+#if !(__MAX_BAUD > B2000000)
+#error Baud rates above 2000000 are not available
+#endif
+]])], [AC_MSG_RESULT([yes])],
+	[AC_MSG_RESULT([no])
+	 SIP_DISABLED_FEATURES='"BAUD_ABOVE_2000000"'])
+	AC_LANG_POP([C++])
+fi
+AC_SUBST([SIP_DISABLED_FEATURES])
+AS_CASE([$host_os], [darwin*], [SIP_PLATFORM_TAG=macOS], [SIP_PLATFORM_TAG=Linux])
+AC_SUBST([SIP_PLATFORM_TAG])
+AC_SUBST([PYTHON_EXT_SUFFIX])
 
 AC_ARG_ENABLE([tests],
 	AS_HELP_STRING([--disable-tests], [Disable tests]),
@@ -72,7 +122,7 @@ libserial.spec
 docs/UML/Makefile
 docs/Makefile
 examples/Makefile
-sip/configure.py
+sip/pyproject.toml
 sip/Makefile
 src/Makefile
 src/libserial/Makefile
