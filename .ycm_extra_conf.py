@@ -5,7 +5,7 @@ def FlagsForFile( filename, **kwargs ):
     flags = [ '-Wall',
               '-Wextra',
               '-Werror',
-              '-std=c++14',
+              '-std=c++20',
               '-x', 'c++',
               '-I',
               '.',

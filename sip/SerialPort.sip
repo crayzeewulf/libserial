@@ -89,7 +89,7 @@ public:
 
     void FlushIOBuffers();
 
-    bool IsDataAvailable();
+    bool IsDataAvailable() const;
 
     bool IsOpen() const;
 
@@ -131,13 +131,13 @@ public:
 
     bool GetRTS() const;
 
-    bool GetCTS();
+    bool GetCTS() const;
 
-    bool GetDSR();
+    bool GetDSR() const;
 
     int GetFileDescriptor() const;
 
-    int GetNumberOfBytesAvailable();
+    int GetNumberOfBytesAvailable() const;
 
 %If (Linux)
     std::vector<std::string> GetAvailableSerialPorts() const /ReleaseGIL/;
@@ -172,7 +172,7 @@ public:
     void SetModemControlLine(int  modemLine,
                              bool lineState);
 
-    bool GetModemControlLine(int modemLine);
+    bool GetModemControlLine(int modemLine) const;
 
 private:
     SerialPort(const SerialPort& otherSerialPort);

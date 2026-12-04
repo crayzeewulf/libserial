@@ -234,7 +234,7 @@ namespace LibSerial
          * @brief Determines if the serial port is open for I/O.
          * @return Returns true iff the serial port is open.
          */
-        bool IsOpen() ;
+        bool IsOpen() const ;
 
         /**
          * @brief Sets the baud rate for the serial port to the specified value
@@ -370,7 +370,7 @@ namespace LibSerial
 
         /**
          * @brief Gets the number of bytes available in the read buffer.
-         * @return Returns the number of bytes avilable in the read buffer.
+         * @return Returns the number of bytes available in the read buffer.
          */
         int GetNumberOfBytesAvailable() ;
 

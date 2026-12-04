@@ -160,7 +160,7 @@ namespace LibSerial
         /**
          * @brief Determines if data is available at the serial port.
          */
-        bool IsDataAvailable() ;
+        bool IsDataAvailable() const ;
 
         /**
          * @brief Determines if the serial port is open for I/O.
@@ -268,7 +268,7 @@ namespace LibSerial
          * @brief Gets the serial port DTR line status.
          * @return Returns true iff the status of the DTR line is high.
          */
-        bool GetDTR() ;
+        bool GetDTR() const ;
 
         /**
          * @brief Sets the serial port RTS line status.
@@ -280,19 +280,19 @@ namespace LibSerial
          * @brief Gets the serial port RTS line status.
          * @return Returns true iff the status of the RTS line is high.
          */
-        bool GetRTS() ;
+        bool GetRTS() const ;
 
         /**
          * @brief Gets the serial port CTS line status.
          * @return Returns true iff the status of the CTS line is high.
          */
-        bool GetCTS() ;
+        bool GetCTS() const ;
 
         /**
          * @brief Gets the serial port DSR line status.
          * @return Returns true iff the status of the DSR line is high.
          */
-        bool GetDSR() ;
+        bool GetDSR() const ;
 
         /**
          * @brief Gets the serial port file descriptor.
@@ -302,9 +302,9 @@ namespace LibSerial
 
         /**
          * @brief Gets the number of bytes available in the read buffer.
-         * @return Returns the number of bytes avilable in the read buffer.
+         * @return Returns the number of bytes available in the read buffer.
          */
-        int GetNumberOfBytesAvailable() ;
+        int GetNumberOfBytesAvailable() const ;
 
 #ifdef __linux__
         /**
@@ -455,7 +455,7 @@ namespace LibSerial
          * @return True if the specified line is currently set and false
          *         otherwise.
          */
-        bool GetModemControlLine(int modemLine) ;
+        bool GetModemControlLine(int modemLine) const ;
 
     private:
 
@@ -652,7 +652,7 @@ namespace LibSerial
     }
 
     bool
-    SerialPort::IsDataAvailable()
+    SerialPort::IsDataAvailable() const
     {
         return mImpl->IsDataAvailable() ;
     }
@@ -778,13 +778,13 @@ namespace LibSerial
     }
 
     bool
-    SerialPort::GetCTS()
+    SerialPort::GetCTS() const
     {
         return mImpl->GetCTS() ;
     }
 
     bool
-    SerialPort::GetDSR()
+    SerialPort::GetDSR() const
     {
         return mImpl->GetDSR() ;
     }
@@ -796,7 +796,7 @@ namespace LibSerial
     }
 
     int
-    SerialPort::GetNumberOfBytesAvailable()
+    SerialPort::GetNumberOfBytesAvailable() const
     {
         return mImpl->GetNumberOfBytesAvailable() ;
     }
@@ -915,7 +915,7 @@ namespace LibSerial
     }
 
     bool
-    SerialPort::GetModemControlLine(const int modemLine)
+    SerialPort::GetModemControlLine(const int modemLine) const
     {
         return mImpl->GetModemControlLine(modemLine) ;
     }
@@ -1297,7 +1297,7 @@ namespace LibSerial
 
     inline
     bool
-    SerialPort::Implementation::IsDataAvailable()
+    SerialPort::Implementation::IsDataAvailable() const
     {
         // Throw an exception if the serial port is not open.
         if (not this->IsOpen())
@@ -2050,7 +2050,7 @@ namespace LibSerial
 
     inline
     bool
-    SerialPort::Implementation::GetDTR()
+    SerialPort::Implementation::GetDTR() const
     {
         // Throw an exception if the serial port is not open.
         if (not this->IsOpen())
@@ -2077,7 +2077,7 @@ namespace LibSerial
 
     inline
     bool
-    SerialPort::Implementation::GetRTS()
+    SerialPort::Implementation::GetRTS() const
     {
         // Throw an exception if the serial port is not open.
         if (not this->IsOpen())
@@ -2090,7 +2090,7 @@ namespace LibSerial
 
     inline
     bool
-    SerialPort::Implementation::GetCTS()
+    SerialPort::Implementation::GetCTS() const
     {
         // Throw an exception if the serial port is not open.
         if (not this->IsOpen())
@@ -2103,7 +2103,7 @@ namespace LibSerial
 
     inline
     bool
-    SerialPort::Implementation::GetDSR()
+    SerialPort::Implementation::GetDSR() const
     {
         // Throw an exception if the serial port is not open.
         if (not this->IsOpen())
@@ -2129,7 +2129,7 @@ namespace LibSerial
 
     inline
     int
-    SerialPort::Implementation::GetNumberOfBytesAvailable()
+    SerialPort::Implementation::GetNumberOfBytesAvailable() const
     {
         // Throw an exception if the serial port is not open.
         if (not this->IsOpen())
@@ -2277,7 +2277,7 @@ namespace LibSerial
 
     inline
     bool
-    SerialPort::Implementation::GetModemControlLine(const int modemLine)
+    SerialPort::Implementation::GetModemControlLine(const int modemLine) const
     {
         // Throw an exception if the serial port is not open.
         if (not this->IsOpen())

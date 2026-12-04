@@ -203,7 +203,7 @@ namespace LibSerial
          * @brief Checks if data is available at the input of the serial port.
          * @return Returns true iff data is available to read.
          */
-        bool IsDataAvailable() ;
+        bool IsDataAvailable() const ;
 
         /**
          * @brief Determines if the serial port is open for I/O.
@@ -334,13 +334,13 @@ namespace LibSerial
          * @brief Get the status of the CTS line.
          * @return Returns true iff the status of the CTS line is high.
          */
-        bool GetCTS() ;
+        bool GetCTS() const ;
 
         /**
          * @brief Get the status of the DSR line.
          * @return Returns true iff the status of the DSR line is high.
          */
-        bool GetDSR() ;
+        bool GetDSR() const ;
 
         /**
          * @brief Gets the serial port file descriptor.
@@ -350,9 +350,9 @@ namespace LibSerial
 
         /**
          * @brief Gets the number of bytes available in the read buffer.
-         * @return Returns the number of bytes avilable in the read buffer.
+         * @return Returns the number of bytes available in the read buffer.
          */
-        int GetNumberOfBytesAvailable() ;
+        int GetNumberOfBytesAvailable() const ;
 
 #ifdef __linux__
         /**
