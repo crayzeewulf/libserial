@@ -78,38 +78,11 @@ m4/ltsugar.m4
 m4/ltversion.m4
 m4/lt~obsolete.m4
 
-# Python files
-sip/Makefile.sip
-sip/configure.py
-sip/libserial.exp
-sip/libserial.sbf
-sip/libserial.so
-sip/sipAPIlibserial.h
-sip/siplibserialcmodule.cpp
-sip/siplibserialLibSerial.cpp
-sip/siplibserialLibSerialBaudRate.cpp
-sip/siplibserialLibSerialCharacterSize.cpp
-sip/siplibserialLibSerialFlowControl.cpp
-sip/siplibserialLibSerialParity.cpp
-sip/siplibserialLibSerialStopBits.cpp
-sip/siplibserialSerialPort.cpp
-sip/siplibserialSerialPortAlreadyOpen.cpp
-sip/siplibserialSerialPortNotOpen.cpp
-sip/siplibserialSerialPortOpenFailed.cpp
-sip/siplibserialSerialPortReadTimeout.cpp
-sip/siplibserialSerialPortUnsupportedBaudRate.cpp
-sip/siplibserialstd.cpp
-sip/siplibserialstdexception.cpp
-sip/siplibserialstdinvalid_argument.cpp
-sip/siplibserialstdios_base.cpp
-sip/siplibserialstdios_baseopenmode.cpp
-sip/siplibserialstdlogic_error.cpp
-sip/siplibserialstdruntime_error.cpp
-sip/siplibserialstdstring.cpp
-sip/siplibserialstdvector1300.cpp
-sip/siplibserialstdvector1800.cpp
-sip/siplibserialstdvector1900.cpp
-sip/siplibserialstdvector2400.cpp
+# Python files (written by an in-tree Autotools build of the bindings)
+sip/pyproject.toml
+sip/sip-build/
+sip/sip-build.stamp
+__pycache__/
 
 # Test files
 test/MakeFile

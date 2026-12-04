@@ -47,10 +47,81 @@ dnl Checks for typedefs, structures, and compiler characteristics.
 AC_C_CONST
 AC_C_INLINE
 
+dnl The Python bindings need SIP 6.8.1 or later (the sipbuild module) for
+dnl $PYTHON. By
+dnl default they are built only if it is found; --with-python3 makes a missing
+dnl SIP an error and --without-python3 skips the check.
 AC_ARG_WITH([python3],
-	AS_HELP_STRING([--without-python3], [Disable Python bindings]),
-	[], [with_python3=yes])
-AM_CONDITIONAL([PYTHON], [test "${with_python3}" != "no"])
+	AS_HELP_STRING([--with-python3],
+		[Build the Python bindings, which need SIP 6.8.1 or later @<:@default=check@:>@]),
+	[], [with_python3=check])
+build_python=no
+if test "x${with_python3}" != "xno"; then
+	AM_PATH_PYTHON([3.8], [], [PYTHON=no])
+	if test "x${PYTHON}" != "xno"; then
+		AC_MSG_CHECKING([for SIP 6.8.1 or later for ${PYTHON}])
+		if ${PYTHON} -c "import sipbuild, sys; sys.exit(not 0x060801 <= sipbuild.SIP_VERSION < 0x070000)" 2>/dev/null; then
+			build_python=yes
+		fi
+		AC_MSG_RESULT([${build_python}])
+		PYTHON_EXT_SUFFIX=`${PYTHON} -c "import sysconfig; print(sysconfig.get_config_var('EXT_SUFFIX'))"`
+		PYTHON_INCLUDES=`${PYTHON} -c "import sysconfig; paths = sysconfig.get_paths(); print(' '.join('-I' + d for d in dict.fromkeys((paths@<:@'include'@:>@, paths@<:@'platinclude'@:>@))))"`
+		dnl Install into the site-packages (or dist-packages) directory
+		dnl under the prefix that $PYTHON searches; see
+		dnl sip/python_install_dir.py. Override it with
+		dnl "make install pyexecdir=DIR".
+		libserial_prefix="${exec_prefix}"
+		test "x${libserial_prefix}" = "xNONE" && libserial_prefix="${prefix}"
+		test "x${libserial_prefix}" = "xNONE" && libserial_prefix="${ac_default_prefix}"
+		libserial_pydir=`${PYTHON} "${srcdir}/sip/python_install_dir.py" "${libserial_prefix}"`
+		pyexecdir="\${exec_prefix}/${libserial_pydir}"
+		dnl CMake requires Python3's Development.Module; check for the
+		dnl same headers here (python3-dev on Debian and Ubuntu).
+		if test "x${build_python}" = "xyes"; then
+			libserial_save_CPPFLAGS="${CPPFLAGS}"
+			CPPFLAGS="${CPPFLAGS} ${PYTHON_INCLUDES}"
+			AC_CHECK_HEADER([Python.h], [], [build_python=no])
+			CPPFLAGS="${libserial_save_CPPFLAGS}"
+		fi
+	fi
+	if test "x${build_python}" = "xno"; then
+		if test "x${with_python3}" = "xyes"; then
+			AC_MSG_ERROR([The Python bindings need Python 3 with its development headers (Python.h) and SIP 6.8.1 or later (pip install 'sip>=6.8.1,<7').])
+		fi
+		AC_MSG_WARN([Python.h or SIP 6.8.1 or later not found for Python 3: not building the Python bindings.])
+	fi
+fi
+AM_CONDITIONAL([PYTHON], [test "${build_python}" = "yes"])
+dnl See sip/SerialPortConstants.sip.
+SIP_DISABLED_FEATURES=
+if test "x${build_python}" = "xyes"; then
+	AC_LANG_PUSH([C++])
+	AC_MSG_CHECKING([for baud rates above 2000000])
+	AC_PREPROC_IFELSE([AC_LANG_SOURCE([[
+#include <termios.h>
+#if !(__MAX_BAUD > B2000000)
+#error Baud rates above 2000000 are not available
+#endif
+]])], [AC_MSG_RESULT([yes])],
+	[AC_MSG_RESULT([no])
+	 SIP_DISABLED_FEATURES='"BAUD_ABOVE_2000000"'])
+	AC_LANG_POP([C++])
+fi
+AC_SUBST([SIP_DISABLED_FEATURES])
+dnl See abi-version in sip/pyproject.toml.in.
+SIP_ABI_VERSION_SETTING=
+if test "x${build_python}" = "xyes"; then
+	if ${PYTHON} -c "import sipbuild, sys; sys.exit(sipbuild.SIP_VERSION >= 0x060a00)"; then
+		SIP_ABI_VERSION_SETTING='abi-version = "13.1"'
+	fi
+fi
+AC_SUBST([SIP_ABI_VERSION_SETTING])
+dnl See %Platforms in sip/libserial.sip: "Linux" wherever __linux__ is
+dnl defined (linux-gnu, linux-android, ...), "Other" elsewhere.
+AS_CASE([$host_os], [linux*], [SIP_PLATFORM_TAG=Linux], [SIP_PLATFORM_TAG=Other])
+AC_SUBST([SIP_PLATFORM_TAG])
+AC_SUBST([PYTHON_EXT_SUFFIX])
+AC_SUBST([PYTHON_INCLUDES])
 
 AC_ARG_ENABLE([tests],
 	AS_HELP_STRING([--disable-tests], [Disable tests]),
@@ -72,7 +143,7 @@ libserial.spec
 docs/UML/Makefile
 docs/Makefile
 examples/Makefile
-sip/configure.py
+sip/pyproject.toml
 sip/Makefile
 src/Makefile
 src/libserial/Makefile

@@ -1,152 +1,183 @@
+// Mirrors SerialPort in src/libserial/SerialPort.h.
+//
+// C++ output parameters are return values in Python:
+//
+//   SerialPort.Read(numberOfBytes=0, msTimeout=0)        -> bytes
+//   SerialPort.ReadString(numberOfBytes=0, msTimeout=0)  -> str
+//   SerialPort.ReadByte(msTimeout=0)                     -> int
+//   SerialPort.ReadLine(lineTerminator="\n", msTimeout=0) -> str
+//
+// Write() takes either bytes (written unchanged) or str (encoded as UTF-8),
+// and WriteByte() takes an int in the range 0-255. Calls that can block
+// release the GIL. If a read times out, ReadTimeout is raised and any data
+// received before the timeout is discarded. A read with no timeout (msTimeout
+// of 0) cannot be interrupted with Ctrl-C while it waits, so loop over short
+// timed reads where that matters (see recv_test.py).
+
 class SerialPort
 {
-
 %TypeHeaderCode
 #include <libserial/SerialPort.h>
-using namespace LibSerial;
 %End
 
 public:
-    explicit SerialPort();
+    SerialPort();
 
-    explicit SerialPort(const std::string&              fileName,
-                        const LibSerial::BaudRate&      baudRate        = LibSerial::BaudRate::BAUD_DEFAULT,
-                        const LibSerial::CharacterSize& characterSize   = LibSerial::CharacterSize::CHAR_SIZE_DEFAULT,
-                        const LibSerial::FlowControl&   flowControlType = LibSerial::FlowControl::FLOW_CONTROL_DEFAULT,
-                        const LibSerial::Parity&        parityType      = LibSerial::Parity::PARITY_DEFAULT,
-                        const LibSerial::StopBits&      stopBits        = LibSerial::StopBits::STOP_BITS_DEFAULT);
+    SerialPort(const std::string&     fileName,
+               const BaudRate&        baudRate        = BaudRate::BAUD_DEFAULT,
+               const CharacterSize&   characterSize   = CharacterSize::CHAR_SIZE_DEFAULT,
+               const FlowControl&     flowControlType = FlowControl::FLOW_CONTROL_DEFAULT,
+               const Parity&          parityType      = Parity::PARITY_DEFAULT,
+               const StopBits&        stopBits        = StopBits::STOP_BITS_DEFAULT) /ReleaseGIL/;
 
-    virtual ~SerialPort();
+    SerialPort(const std::string&     fileName,
+               const BaudRate&        baudRate,
+               const CharacterSize&   characterSize,
+               const FlowControl&     flowControlType,
+               const Parity&          parityType,
+               const StopBits&        stopBits,
+               bool                   exclusive) /ReleaseGIL/;
 
-    void
-    Open(const std::string& fileName,
-         std::ios_base::openmode openMode = std::ios_base::in | std::ios_base::out);
+    virtual ~SerialPort() /ReleaseGIL/;
 
-    void
-    Close();
+    // Python has no equivalent of std::ios_base::openmode, so the port is
+    // always opened for reading and writing, as with the C++ default.
+    void Open(const std::string& fileName,
+              bool               exclusive = true);
+%MethodCode
+        std::exception_ptr error;
 
-    void
-    FlushInputBuffer();
+        Py_BEGIN_ALLOW_THREADS
+        try
+        {
+            sipCpp->Open(*fileName, std::ios_base::in | std::ios_base::out, exclusive);
+        }
+        catch (...)
+        {
+            error = std::current_exception();
+        }
+        Py_END_ALLOW_THREADS
 
-    void
-    FlushOutputBuffer();
-    
-    void
-    FlushIOBuffers();
-    
-    bool
-    IsDataAvailable();
+        if (error)
+        {
+            // Raise the same Python exception as the generated wrappers do
+            // (see exceptions.sip).
+            void* state = nullptr;
+            sipExceptionHandler handler;
+            bool handled = false;
 
-    bool
-    IsOpen();
+            while (!handled && (handler = sipNextExceptionHandler(&state)) != nullptr)
+            {
+                handled = handler(error);
+            }
 
-    void
-    SetDefaultSerialPortParameters();
+            if (!handled)
+            {
+                sipRaiseUnknownException();
+            }
 
-    void
-    SetBaudRate(const LibSerial::BaudRate baudRate);
+            sipIsErr = 1;
+        }
+%End
 
-    LibSerial::BaudRate
-    GetBaudRate();
+    void OpenFileDescriptor(int  fileDescriptor,
+                            bool exclusive = true) /ReleaseGIL/;
 
-    void
-    SetCharacterSize(const LibSerial::CharacterSize characterSize);
-    
-    LibSerial::CharacterSize
-    GetCharacterSize();
+    void Close() /ReleaseGIL/;
 
-    void
-    SetFlowControl(const LibSerial::FlowControl flowControlType);
+    void DrainWriteBuffer() /ReleaseGIL/;
 
-    LibSerial::FlowControl
-    GetFlowControl();
+    void FlushInputBuffer();
 
-    void
-    SetParity(const LibSerial::Parity parityType);
+    void FlushOutputBuffer();
 
-    LibSerial::Parity
-    GetParity();
+    void FlushIOBuffers();
 
-    void
-    SetStopBits(const LibSerial::StopBits stopBits);
+    bool IsDataAvailable();
 
-    LibSerial::StopBits
-    GetStopBits();
+    bool IsOpen() const;
 
-    void
-    SetVMin(short vmin);
+    void SetDefaultSerialPortParameters();
 
-    short
-    GetVMin();
+    void SetBaudRate(const BaudRate& baudRate);
 
-    void
-    SetVTime(short vtime);
+    BaudRate GetBaudRate() const;
 
-    short
-    GetVTime();
+    void SetCharacterSize(const CharacterSize& characterSize);
 
-    void
-    SetDTR(bool dtrState = true);
-    
-    bool
-    GetDTR();
-    
-    void
-    SetRTS(bool rtsState = true);
+    CharacterSize GetCharacterSize() const;
 
-    bool
-    GetRTS();
+    void SetFlowControl(const FlowControl& flowControlType);
 
-    bool
-    GetCTS();
+    FlowControl GetFlowControl() const;
 
-    bool
-    GetDSR();
+    void SetParity(const Parity& parityType);
 
-    int
-    GetFileDescriptor();
+    Parity GetParity() const;
 
-    // NOTE: There is not a Python equivalent to std::vector.
-    // std::vector<std::string>
-    // GetAvailableSerialPorts();
+    void SetStopBits(const StopBits& stopBits);
 
-    void
-    Read(LibSerial::DataBuffer& dataBuffer,
-         const unsigned int     numOfBytes = 0,
-         const unsigned int     msTimeout  = 0);
+    StopBits GetStopBits() const;
 
-    void
-    Read(std::string&       dataString,
-         const unsigned int numberOfBytes = 0,
-         const unsigned int msTimeout  = 0);
+    void SetVMin(short vmin);
 
-    void
-    ReadByte(unsigned char&     charBuffer,
-             const unsigned int msTimeout = 0);
+    short GetVMin() const;
 
-    // NOTE: Python3 provides a mechanism for method overloading, however Python2 does not.
-    // void
-    // ReadByte(char&              charBuffer,
-    //          const unsigned int msTimeout = 0);
+    void SetVTime(short vtime);
 
-    void
-    ReadLine(std::string&       dataString,
-             const char         lineTerminator = 10, // Sip does not like '\n'
-             const unsigned int msTimeout = 0);
+    short GetVTime() const;
 
-    void
-    Write(const LibSerial::DataBuffer& dataBuffer);
+    void SetDTR(bool dtrState = true);
 
-    void
-    Write(const std::string& dataString);
+    bool GetDTR() const;
 
-    void
-    WriteByte(const char charbuffer);
+    void SetRTS(bool rtsState = true);
 
-    // NOTE: Python3 provides a mechanism for method overloading, however Python2 does not.
-    // void
-    // WriteByte(const unsigned char charbuffer);
+    bool GetRTS() const;
+
+    bool GetCTS();
+
+    bool GetDSR();
+
+    int GetFileDescriptor() const;
+
+    int GetNumberOfBytesAvailable();
+
+%If (Linux)
+    std::vector<std::string> GetAvailableSerialPorts() const /ReleaseGIL/;
+%End
+
+    void Read(DataBuffer& dataBuffer /Out/,
+              size_t                 numberOfBytes = 0,
+              size_t                 msTimeout = 0) /ReleaseGIL/;
+
+    void Read(std::string& dataString /Out/,
+              size_t       numberOfBytes = 0,
+              size_t       msTimeout = 0) /ReleaseGIL, PyName=ReadString/;
+
+    void ReadByte(unsigned char& charBuffer /Out, PyInt/,
+                  size_t         msTimeout = 0) /ReleaseGIL/;
+
+    void ReadLine(std::string& dataString /Out/,
+                  char         lineTerminator /Encoding="ASCII", TypeHintValue="chr(10)"/ = 10, // '\n'
+                  size_t       msTimeout = 0) /ReleaseGIL/;
+
+    void Write(const DataBuffer& dataBuffer) /ReleaseGIL/;
+
+    void Write(const std::string& dataString) /ReleaseGIL/;
+
+    void WriteByte(unsigned char charbuffer /PyInt/) /ReleaseGIL/;
+
+    void SetSerialPortBlockingStatus(bool blockingStatus);
+
+    bool GetSerialPortBlockingStatus() const;
+
+    // modemLine is one of the TIOCM_* constants, for example termios.TIOCM_DTR.
+    void SetModemControlLine(int  modemLine,
+                             bool lineState);
+
+    bool GetModemControlLine(int modemLine);
 
 private:
     SerialPort(const SerialPort& otherSerialPort);
-} ;
+};

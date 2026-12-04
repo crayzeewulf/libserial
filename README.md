@@ -26,15 +26,16 @@ A self-contained example project that uses CMake and pkg-config to build against
 
 If you are a developer and would like to make use of the latest code, you will
 need to have a few packages installed to build LibSerial: a C++ compiler with
-C++17 support, autotools, cmake, doxygen, sphinx, the python3 sip library,
-pkg-config, and Google Test (gtest). The following commands should install the
-required packages for Debian/Ubuntu users:
+C++17 support, autotools, cmake, doxygen, sphinx, pkg-config, and Google Test
+(gtest). The optional Python bindings also need the Python 3 development files
+and SIP 6.8.1 or later. The following commands should install the required packages for
+Debian/Ubuntu users:
 
 ```sh
 sudo apt update
 sudo apt install g++ git autogen autoconf build-essential cmake graphviz \
                  libgtest-dev libtool \
-                 python3-sip-dev doxygen python3-sphinx pkg-config \
+                 python3-dev python3-sipbuild doxygen python3-sphinx pkg-config \
                  python3-sphinx-rtd-theme
 ```
 
@@ -61,6 +62,30 @@ You can specify an installation directory different from the default, (/usr/loca
 ```sh
 cmake -DCMAKE_INSTALL_PREFIX=/usr ..
 ```
+
+### Python Bindings
+
+The `sip` directory holds Python bindings generated with SIP 6. Both build
+systems build them when SIP 6.8.1 or later is installed for Python 3 (the
+`python3-sipbuild` package on Debian 13 and Ubuntu 24.04 or later, or
+`pip install 'sip>=6.8.1,<7'`) and skip them otherwise. Pass
+`-DLIBSERIAL_PYTHON_ENABLE=ON` to CMake, or `--with-python3` to `configure`,
+to make a missing SIP an error, or `OFF` / `--without-python3` to skip them.
+The module is installed into the `site-packages` (on Debian and Ubuntu,
+`dist-packages`) directory under the installation prefix that Python
+searches, and is imported as `libserial`:
+
+```python
+import libserial
+
+port = libserial.SerialPort("/dev/ttyUSB0", libserial.BaudRate.BAUD_9600)
+port.Write(b"hello\n")
+print(port.ReadLine(msTimeout=1000))
+```
+
+`sip/test_libserial.py` tests the bindings against a pseudoterminal, and
+`sip/send_test.py`, `sip/recv_test.py` and `sip/test_control_lines.py` are
+examples for real ports.
 
 ### Building Using GNU Autotools
 
