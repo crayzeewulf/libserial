@@ -6,7 +6,9 @@
 #   compiles them itself, so it only uses the [tool.sip.project] settings and
 #   "tags", "exceptions" and "disabled-features" below.
 # - Autotools runs "sip-install", which compiles the module with setuptools
-#   and links it to the libtool-built shared library.
+#   and links it to the libtool-built shared library. The C++ standard comes
+#   from $(CXX) (see sip/Makefile.am), not from extra-compile-args, which
+#   setuptools would also pass to the C sources of the sip module.
 
 [build-system]
 requires = ["sip >=6.8.1, <7"]
@@ -42,4 +44,3 @@ library-dirs = ["@abs_top_builddir@/src/.libs"]
 libraries = ["serial"]
 # A runtime search path to the installed libserial, set by configure.
 extra-link-args = [@SIP_EXTRA_LINK_ARGS@]
-extra-compile-args = ["-std=c++17"]

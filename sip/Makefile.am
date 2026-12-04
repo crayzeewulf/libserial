@@ -23,9 +23,12 @@ EXTRA_DIST = \
 
 all-local: staging.stamp
 
+# setuptools compiles the C++ sources with $CXX, which configure set up with
+# the C++ standard LibSerial needs (for example "g++ -std=c++17"), and the C
+# sources of the sip module with Python's own C compiler and flags.
 staging.stamp: pyproject.toml $(SIPFILES) $(top_builddir)/src/libserial.la
 	rm -rf sip-build staging
-	$(PYTHON) -m sipbuild.tools.install --no-distinfo \
+	CXX="$(CXX)" $(PYTHON) -m sipbuild.tools.install --no-distinfo \
 		--build-dir sip-build --target-dir $(abs_builddir)/staging
 	touch $@
 
